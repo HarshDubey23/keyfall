@@ -34,6 +34,8 @@ for (const engine of engines) test(engine, async t => {
     const page = await open({ reducedMotion: 'no-preference' }), box = await page.locator('#pull').boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.locator('body[data-view=down]').waitFor({ timeout: 30000 }); await page.mouse.up();
     assert.equal(await gone(page), '39 of 50 gone');
+    assert.ok(await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 80) { scrollTo({ top: y, behavior: 'instant' }); await new Promise(requestAnimationFrame); if (document.querySelector('#fix .side').getBoundingClientRect().bottom > document.querySelector('#lists').getBoundingClientRect().top) return false; } return true; }), 'the text beside the plan slides over the lists');
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('#lists h3')].every(h => Math.abs(h.getBoundingClientRect().left - h.nextElementSibling.getBoundingClientRect().left) < 2)), 'a heading is cut off from its list');
     await page.locator('#plan input').first().check(); assert.equal(await gone(page), '31 of 50 gone'); assert.match(await page.locator('#after').textContent(), /39 would have fallen\. Now 31 would/);
     await page.locator('#back').click(); await page.locator('body[data-view=idle]').waitFor(); assert.match(await page.locator('#lead').textContent(), /can reset 31\./);
     assert.deepEqual(page.problems, []); assert.deepEqual(page.requests, []);

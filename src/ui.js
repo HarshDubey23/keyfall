@@ -161,7 +161,7 @@ function report(fallen) {
   $('after').textContent = done.length ? `${base} would have fallen. Now ${list.length} would.` : `Tick a key once you’ve moved it. ${list.length} fall today.`;
   const box = $('lists'); box.replaceChildren();
   for (const l of loops(state)) box.append(el('p', `Loop: ${nameOf(l.account)} holds ${l.domain}, but its reset emails go to ${l.domain}. If that domain lapses, nobody can let you back in.`, 'loop'));
-  const section = (title, note, items) => { if (items.length) box.append(el('h3', title), el('p', note), el('p', items.map(f => nameOf(f.account)).sort((a, b) => a.localeCompare(b)).join(', '), 'names')); };
+  const section = (title, note, items) => { if (!items.length) return; const part = el('div'); part.append(el('h3', title), el('p', note), el('p', items.map(f => nameOf(f.account)).sort((a, b) => a.localeCompare(b)).join(', '), 'names')); box.append(part); };
   section('Gone at once', state.vault === broken ? `Your passwords live with ${broken}, so they go with the reset emails.` : `You sign in to these with ${broken} itself.`, list.filter(f => f.now));
   section('Gone at the next reset', 'Your password still works until you forget it, the site logs you out, or it sends you a code.', list.filter(f => !f.now));
 }

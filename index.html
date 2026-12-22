@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- The browser enforces this line: only the scripts below may run, and none of them may open a connection. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-h+V6UnKL0VgjzuEXy6ZrrvGlwK28omzjGX7v+o48li8=' 'sha256-pHd44jP9OBdgn497Q5rqMI7aUbXuuiTcoLuErZpU15A=' 'sha256-UEK7BJHL/otEr21HnDeAwkzO8PiuF+G6SG51yHXkQE8='; style-src 'sha256-bNVH269Ku8F1hAqwooqQznZiV4kIYbt46t7lgTvLFao=' 'sha256-7n9ejJOMd9QfDUZy8sRvhOfgKNUM7PdtFuLlJWXHy3U='; font-src data:; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-h+V6UnKL0VgjzuEXy6ZrrvGlwK28omzjGX7v+o48li8=' 'sha256-pHd44jP9OBdgn497Q5rqMI7aUbXuuiTcoLuErZpU15A=' 'sha256-+l4YvAA1fwQqbZK/Eb7dfrV/oy+IGPmL4mY0YzMJ1kc='; style-src 'sha256-bNVH269Ku8F1hAqwooqQznZiV4kIYbt46t7lgTvLFao=' 'sha256-awvI36xp5La5guyk5SbJ4CF4euqK12pahO3KAKbKVs8='; font-src data:; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Keyfall: what falls if Google locks you out?</title>
 <meta name="description" content="Hang every account on the mailbox that can reset it, pull the hook out, and see what you lose. Runs offline in one HTML file.">
@@ -76,7 +76,7 @@ input[type=checkbox]::before { content: ""; width: 12px; height: 12px; border-ra
 .floor > section { padding: clamp(72px, 11vw, 150px) var(--gut); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(36px, 6vw, 96px); align-items: start; }
 .floor > section + section { padding-top: 0; }
 .side { display: grid; gap: 20px; } .side p { max-width: 46ch; } .side > :is(h2) { margin-bottom: 6px; }
-#fix .side { position: sticky; top: 36px; }
+#fix > :first-child { align-self: stretch; } #fix .side { position: sticky; top: 36px; } /* the stretched wrapper ends with the plan, so the sticky text stops there and never covers the lists */
 #after { font-weight: 700; color: var(--brass); font-size: 1.15rem; }
 .paper { position: relative; color: var(--ink); background: var(--cream); padding: clamp(28px, 4vw, 56px) clamp(22px, 4vw, 60px); padding-top: 84px; border-radius: 3px; clip-path: polygon(46px 0, calc(100% - 46px) 0, 100% 46px, 100% 100%, 0 100%, 0 46px); -webkit-mask: radial-gradient(circle at 50% 42px, transparent 13px, #000 13.500px); mask: radial-gradient(circle at 50% 42px, transparent 13px, #000 13.500px); }
 .lift { filter: drop-shadow(0 22px 26px rgb(20 4 0 / .5)); }
@@ -86,7 +86,7 @@ ol { list-style: none; margin: 0; padding: 0; } #plan li { display: grid; grid-t
 .what b { display: block; font: 400 clamp(1.8rem, 2.8vw, 2.5rem)/1 Rakkas, serif; } .what small { display: block; font-size: 1rem; line-height: 1.4; margin-top: 4px; color: #43466b; max-width: 40ch; }
 #plan a { font-weight: 600; white-space: nowrap; grid-column: 2; align-self: start; margin-top: 8px; } #plan a:hover { color: #a63c0b; } .saves { font-weight: 700; color: #a63c0b; grid-column: 2; justify-self: end; }
 #plan li:has(:checked) b { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .6; }
-#lists { grid-column: 1 / -1; columns: 2 380px; column-gap: clamp(36px, 6vw, 96px); } #lists h3 { font: 400 2rem/1 Rakkas, serif; margin: 0 0 8px; break-after: avoid; } #lists p { margin-bottom: 10px; } #lists .names { font-weight: 600; margin-bottom: 36px; } .loop { color: var(--brass); font-weight: 600; }
+#lists { grid-column: 1 / -1; columns: 2 380px; column-gap: clamp(36px, 6vw, 96px); } #lists h3 { font: 400 2rem/1 Rakkas, serif; margin: 0 0 8px; } #lists div { break-inside: avoid; } #lists p { margin-bottom: 10px; } #lists .names { font-weight: 600; margin-bottom: 36px; } .loop { color: var(--brass); font-weight: 600; }
 .field { display: grid; gap: 6px; margin-top: 26px; } .field label { font-weight: 700; } .field small { color: #43466b; font-size: .94rem; }
 .field :is(select, textarea) { background: #fffaf0; border: 1.500px solid var(--ink); border-radius: 3px; padding: 11px 12px; width: 100%; } textarea { min-height: 104px; resize: vertical; } textarea::placeholder { color: #6a6c86; }
 #drop { border: 2px dashed var(--ink); border-radius: 3px; padding: 34px 22px; display: grid; justify-items: center; gap: 14px; text-align: center; transition: background .25s; } #drop.over { background: var(--brass); }
@@ -146,12 +146,12 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-b
 
 <div class="floor">
   <section id="fix" hidden>
-    <div class="side">
+    <div><div class="side">
       <h2>Move these keys first</h2>
       <p>The ones that save the most come first, then the ones that would hurt most. Give each a second email with a different company, or a passkey.</p>
       <p id="after" role="status"></p>
       <button class="plain" id="save" type="button">Save a picture with no account names on it</button>
-    </div>
+    </div></div>
     <div class="lift"><div class="paper"><ol id="plan"></ol></div></div>
     <div id="lists"></div>
   </section>
@@ -4920,7 +4920,7 @@ function report(fallen) {
   $('after').textContent = done.length ? `${base} would have fallen. Now ${list.length} would.` : `Tick a key once you’ve moved it. ${list.length} fall today.`;
   const box = $('lists'); box.replaceChildren();
   for (const l of loops(state)) box.append(el('p', `Loop: ${nameOf(l.account)} holds ${l.domain}, but its reset emails go to ${l.domain}. If that domain lapses, nobody can let you back in.`, 'loop'));
-  const section = (title, note, items) => { if (items.length) box.append(el('h3', title), el('p', note), el('p', items.map(f => nameOf(f.account)).sort((a, b) => a.localeCompare(b)).join(', '), 'names')); };
+  const section = (title, note, items) => { if (!items.length) return; const part = el('div'); part.append(el('h3', title), el('p', note), el('p', items.map(f => nameOf(f.account)).sort((a, b) => a.localeCompare(b)).join(', '), 'names')); box.append(part); };
   section('Gone at once', state.vault === broken ? `Your passwords live with ${broken}, so they go with the reset emails.` : `You sign in to these with ${broken} itself.`, list.filter(f => f.now));
   section('Gone at the next reset', 'Your password still works until you forget it, the site logs you out, or it sends you a code.', list.filter(f => !f.now));
 }

@@ -61,9 +61,11 @@ function keyGeometry(kind) {
 }
 
 export function createScene(canvas, { onHover, onSnap, sound }) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  const gl = renderer.getContext(), gpu = gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
-  if (/swiftshader|llvmpipe|softpipe|basic render/i.test(gpu)) { renderer.dispose(); throw new Error('No graphics card: ' + gpu); } // the 3D would freeze the page for half a minute
+  const gl = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
+  if (!gl) throw new Error('No WebGL');
+  const gpu = gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+  if (/swiftshader|llvmpipe|softpipe|basic render/i.test(gpu)) throw new Error('No graphics card: ' + gpu); // the 3D would freeze the page for half a minute
+  const renderer = new WebGLRenderer({ canvas, context: gl, antialias: true });
   renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = PCFShadowMap;
   renderer.debug.checkShaderErrors = false; // reading the log back would block until every shader is compiled
   const small = Math.min(innerWidth, innerHeight) < 560;

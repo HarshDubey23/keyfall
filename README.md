@@ -66,4 +66,4 @@ Providers, registrars and the "move first" categories are three short lists at t
 
 ## Licence
 
-MIT. [Three.js](https://threejs.org) is MIT too. The embedded fonts, Rakkas and Schibsted Grotesk, are under the SIL Open Font License.
+MIT. Three.js and the two embedded fonts have [their own licences](THIRD_PARTY.md).

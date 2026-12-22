@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The browser enforces this line: only the scripts below may run, and none of them may open a connection. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src @@SCRIPTS@@; style-src @@STYLES@@; font-src data:; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Keyfall: what falls if Google locks you out?</title>
+<meta name="description" content="Hang every account on the mailbox that can reset it, pull the hook out, and see what you lose. Runs offline in one HTML file.">
+<meta property="og:title" content="What falls if Google locks you out?">
+<meta property="og:description" content="Hang every account on the mailbox that can reset it, pull the hook out, and see what you lose.">
+<meta property="og:image" content="https://harshdubey23.github.io/keyfall/assets/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#141f8c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a2596'/%3E%3Cpath d='M16 4a7 7 0 0 0-3 13.300V27l3 2 3-2v-2l-2-1.500 2-1.500v-4.700A7 7 0 0 0 16 4Zm0 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z' fill='%23f3c76a'/%3E%3C/svg%3E">
+<style>/*@@FONTS@@*/</style>
+<style>
+:root { --cream: #f7efdd; --ink: #16183a; --blue: #18239a; --night: #070c44; --brass: #ffcb66; --clay: #6b2a12; --pale: #c3caff; --tiles: none; --plaster: none; --gut: clamp(20px, 4.4vw, 72px); --out: cubic-bezier(.16, 1, .3, 1); }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; background: var(--night); color: var(--cream); font: 500 17px/1.5 "Schibsted Grotesk", system-ui, sans-serif; scrollbar-color: var(--brass) var(--night); -webkit-text-size-adjust: 100%; }
+body { margin: 0; overflow-x: clip; }
+::selection { background: var(--brass); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 4px; border-radius: 4px; }
+h1, h2, .big { font: 400 clamp(3rem, 6.7vw, 6rem)/.9 Rakkas, Georgia, serif; letter-spacing: -.012em; margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(2.5rem, 5vw, 4.5rem); }
+p { margin: 0; max-width: 62ch; text-wrap: pretty; }
+a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1.5px; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+.plain { background: none; border: 0; padding: 10px 0; font-weight: 600; text-decoration: underline; text-underline-offset: .28em; text-decoration-thickness: 1.5px; text-align: left; }
+.plain:hover, a:hover { color: var(--brass); }
+
+#hero { position: relative; height: 100svh; min-height: 600px; overflow: clip; background: var(--blue); }
+#c { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .9s var(--out); touch-action: pan-y; }
+.ready #c { opacity: 1; } .flat #c { display: none; }
+.flat #hero::after { content: 'The falling keys need a graphics card, and this browser is not using one. The counts and the plan are the same.'; position: absolute; right: 4.4vw; bottom: 9vh; width: min(24rem, 38vw); opacity: .8; }
+#hero::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(100deg, rgb(5 9 54 / .72), rgb(5 9 54 / .38) 34%, transparent 58%); }
+header { position: absolute; z-index: 3; inset: 0 0 auto; padding: 22px var(--gut); display: flex; align-items: center; gap: 28px; font-weight: 600; }
+header strong { font: 400 30px/1 Rakkas, serif; margin-right: auto; }
+header button { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+header svg { width: 20px; height: 20px; }
+[aria-pressed=false] .waves { opacity: 0; }
+[data-view=down] #hero::before { background: linear-gradient(165deg, rgb(5 9 54 / .7), transparent 50%); }
+.say { position: absolute; z-index: 2; left: var(--gut); width: min(45vw, 700px); display: none; flex-direction: column; align-items: flex-start; gap: 22px; }
+[data-view=idle] .idle, [data-view=down] .down, [data-view=pick] .pick { display: flex; }
+.idle { bottom: clamp(36px, 9svh, 96px); } .down { top: clamp(96px, 15svh, 150px); } .pick { top: 88px; bottom: 28px; gap: 16px; }
+.idle p, .down p { font-size: 1.18rem; max-width: 34ch; }
+.down p { max-width: 42ch; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+.inline { appearance: none; -webkit-appearance: none; background: no-repeat right .1em top 58% / .42em url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12'%3E%3Cpath d='M2 2l8 8 8-8' fill='none' stroke='%23ffcb66' stroke-width='3.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); border: 0; border-bottom: .045em solid var(--brass); border-radius: 0; padding: 0; margin: 0; font: inherit; letter-spacing: inherit; line-height: 1; color: var(--brass); cursor: pointer; max-width: 100%; }
+.inline option { font: 500 17px "Schibsted Grotesk", sans-serif; color: var(--ink); background: var(--cream); }
+#measure { position: absolute; visibility: hidden; white-space: pre; }
+
+/* the button is a paper key tag: cut corners, a punched hole */
+.tag { --held: 0; position: relative; display: inline-flex; align-items: center; text-decoration: none; z-index: 0; border: 0; background: none; color: var(--ink); min-height: 72px; padding: 0 34px 0 66px; font: 400 1.65rem/1 Rakkas, serif; filter: drop-shadow(0 10px 14px rgb(3 6 40 / .45)); touch-action: none; user-select: none; -webkit-user-select: none; transition: transform .3s var(--out); }
+.tag::before, .tag::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--cream); clip-path: polygon(24px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 24px 100%, 0 calc(100% - 24px), 0 24px); -webkit-mask: radial-gradient(circle at 34px 50%, transparent 8px, #000 8.500px); mask: radial-gradient(circle at 34px 50%, transparent 8px, #000 8.500px); }
+.tag::after { background: linear-gradient(90deg, #f08a3c calc(var(--held) * 100%), transparent 0); }
+.tag:hover { color: var(--ink); transform: rotate(-1.200deg) translateY(-2px); } .tag:active { transform: translateY(2px) rotate(.4deg) scale(.985); } .tag:disabled { opacity: .5; pointer-events: none; }
+.tag span { position: relative; }
+#gone:focus { outline: 0; }
+#tip { position: fixed; z-index: 9; left: 0; top: 0; pointer-events: none; background: var(--cream); color: var(--ink); padding: 5px 11px; border-radius: 4px; font-weight: 600; font-size: 15px; white-space: nowrap; }
+
+.pick .big { font-size: clamp(2.4rem, 4.4vw, 4rem); }
+.where { font-size: 1.1rem; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.where select { font-weight: 700; } .where input[type=text] { background: none; border: 0; border-bottom: 2px solid var(--brass); padding: 2px 0; width: 12em; } .where input::placeholder { color: var(--pale); }
+#names { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -8px; padding: 4px 8px; scrollbar-width: thin; line-height: 1.18; -webkit-mask: linear-gradient(#000 calc(100% - 28px), transparent); mask: linear-gradient(#000 calc(100% - 28px), transparent); }
+#names button { background: none; border: 0; padding: 5px 0; margin-right: .62em; font: 400 clamp(1.55rem, 2.300vw, 2.150rem)/1.1 Rakkas, serif; color: var(--pale); transition: color .2s; }
+#names button:hover { color: var(--cream); } #names button[aria-pressed=true] { color: var(--brass); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .16em; }
+.check { display: inline-flex; gap: 10px; align-items: center; cursor: pointer; }
+input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border: 2px solid currentColor; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+input[type=checkbox]::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: currentColor; transform: scale(0); transition: transform .35s var(--out); } input[type=checkbox]:checked::before { transform: none; }
+
+.floor { background: linear-gradient(rgb(72 19 4 / .12), rgb(72 19 4 / .56) 300px), var(--tiles) 50% 0 / 1500px, var(--clay); }
+.floor > section { padding: clamp(72px, 11vw, 150px) var(--gut); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(36px, 6vw, 96px); align-items: start; }
+.floor > section + section { padding-top: 0; }
+.side { display: grid; gap: 20px; } .side p { max-width: 46ch; } .side > :is(h2) { margin-bottom: 6px; }
+#fix .side { position: sticky; top: 36px; }
+#after { font-weight: 700; color: var(--brass); font-size: 1.15rem; }
+.paper { position: relative; color: var(--ink); background: var(--cream); padding: clamp(28px, 4vw, 56px) clamp(22px, 4vw, 60px); padding-top: 84px; border-radius: 3px; clip-path: polygon(46px 0, calc(100% - 46px) 0, 100% 46px, 100% 100%, 0 100%, 0 46px); -webkit-mask: radial-gradient(circle at 50% 42px, transparent 13px, #000 13.500px); mask: radial-gradient(circle at 50% 42px, transparent 13px, #000 13.500px); }
+.lift { filter: drop-shadow(0 22px 26px rgb(20 4 0 / .5)); }
+.paper ::selection { background: var(--blue); color: var(--cream); } .paper :focus-visible { outline-color: var(--blue); }
+ol { list-style: none; margin: 0; padding: 0; } #plan li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 24px; padding: 18px 0; border-top: 1.500px solid rgb(22 24 58 / .22); } #plan li:first-child { border: 0; }
+#plan label { display: flex; gap: 18px; align-items: flex-start; cursor: pointer; grid-row: span 2; } #plan input { margin-top: 7px; }
+.what b { display: block; font: 400 clamp(1.8rem, 2.8vw, 2.5rem)/1 Rakkas, serif; } .what small { display: block; font-size: 1rem; line-height: 1.4; margin-top: 4px; color: #43466b; max-width: 40ch; }
+#plan a { font-weight: 600; white-space: nowrap; grid-column: 2; align-self: start; margin-top: 8px; } #plan a:hover { color: #a63c0b; } .saves { font-weight: 700; color: #a63c0b; grid-column: 2; justify-self: end; }
+#plan li:has(:checked) b { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .6; }
+#lists { grid-column: 1 / -1; columns: 2 380px; column-gap: clamp(36px, 6vw, 96px); } #lists h3 { font: 400 2rem/1 Rakkas, serif; margin: 0 0 8px; break-after: avoid; } #lists p { margin-bottom: 10px; } #lists .names { font-weight: 600; margin-bottom: 36px; } .loop { color: var(--brass); font-weight: 600; }
+.field { display: grid; gap: 6px; margin-top: 26px; } .field label { font-weight: 700; } .field small { color: #43466b; font-size: .94rem; }
+.field :is(select, textarea) { background: #fffaf0; border: 1.500px solid var(--ink); border-radius: 3px; padding: 11px 12px; width: 100%; } textarea { min-height: 104px; resize: vertical; } textarea::placeholder { color: #6a6c86; }
+#drop { border: 2px dashed var(--ink); border-radius: 3px; padding: 34px 22px; display: grid; justify-items: center; gap: 14px; text-align: center; transition: background .25s; } #drop.over { background: var(--brass); }
+#drop label { background: var(--blue); color: var(--cream); font-weight: 700; padding: 13px 26px; border-radius: 3px; cursor: pointer; } #drop label:hover { background: var(--ink); } #file { position: absolute; opacity: 0; width: 1px; height: 1px; } #file:focus-visible + label { outline: 3px solid var(--blue); outline-offset: 4px; } #msg:empty { display: none; } #msg { font-weight: 600; } .bad { color: #a3210f; }
+dl { margin: 0; display: grid; gap: 12px; } dt { font-weight: 700; } dd { margin: 0; color: #f0d9c6; }
+
+#limits { background: linear-gradient(rgb(5 9 54 / .5), rgb(5 9 54 / .5)), var(--plaster) center / cover, var(--blue); padding: clamp(80px, 12vw, 170px) var(--gut) 48px; }
+#limits div { margin: clamp(36px, 5vw, 72px) 0 clamp(72px, 10vw, 140px); columns: 2 340px; column-gap: clamp(36px, 7vw, 120px); } #limits div p { break-inside: avoid; margin-bottom: 26px; } #limits b { color: var(--brass); font-weight: 700; }
+footer { display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; font-weight: 600; }
+
+@media (max-width: 820px), (max-aspect-ratio: 19/20) {
+  .flat #hero::after { left: 5.2vw; right: 5.2vw; bottom: auto; top: 54%; width: auto; }
+  #hero { min-height: 560px; } #hero::before { background: linear-gradient(rgb(5 9 54 / .6), transparent 34%, transparent 58%, rgb(5 9 54 / .78)); }
+  header { padding-block: 14px; gap: 18px; font-size: 15px; } header strong { font-size: 26px; }
+  .say { left: var(--gut); right: var(--gut); width: auto; gap: 14px; } h1, .big { font-size: clamp(2.7rem, 12.5vw, 5rem); }
+  .idle { top: 70px; bottom: 24px; } .idle #lead { margin-top: auto; } .idle p, .down p { font-size: 1.05rem; } .down { top: 76px; }
+  .pick { top: 44svh; bottom: 16px; gap: 10px; } .pick .big { font-size: 2.2rem; } [data-view=pick] #hero::before { background: linear-gradient(transparent 26%, rgb(5 9 54 / .9) 46%); }
+  .tag { min-height: 64px; font-size: 1.45rem; }
+  .floor > section { grid-template-columns: minmax(0, 1fr); } #fix .side { position: static; } #plan li { grid-template-columns: 1fr; } #plan :is(a, .saves) { grid-column: 1; justify-self: start; margin-left: 42px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<body data-view="idle">
+<main>
+<div id="hero">
+  <canvas id="c" aria-hidden="true"></canvas>
+  <header>
+    <strong>Keyfall</strong>
+    <button class="plain" id="sound" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="waves" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><span>Sound off</span></button>
+    <a href="https://github.com/HarshDubey23/keyfall">GitHub</a>
+  </header>
+
+  <div class="say idle">
+    <h1>What falls if <select id="root" class="inline" aria-label="Who locks you out"></select> locks you out?</h1>
+    <p id="lead" role="status"></p>
+    <div class="row"><button class="tag" id="pull" type="button"><span>Hold to pull it out</span></button><button class="plain" id="mine" type="button">Hang my own keys</button></div>
+  </div>
+
+  <div class="say down">
+    <h2 class="big" id="gone" tabindex="-1"></h2>
+    <p id="how" role="status"></p>
+    <div class="row"><a class="tag" href="#fix"><span>What to move first</span></a><button class="plain" id="back" type="button">Hang them back</button></div>
+  </div>
+
+  <div class="say pick">
+    <h2 class="big">Tap what you use</h2>
+    <div class="where"><label for="box">It resets through</label><select id="box" class="inline"></select><input id="domain" type="text" placeholder="yourname.com" aria-label="Your domain" autocapitalize="none" spellcheck="false" hidden></div>
+    <label class="check" id="viaRow"><input type="checkbox" id="via"><span>I press “Sign in with <span id="viaName">Google</span>” there</span></label>
+    <div id="names"></div>
+    <div class="row"><button class="tag" id="done" type="button" disabled><span>That’s all of them</span></button><span id="tally" role="status"></span><a href="#import">Use a password export</a><button class="plain" id="maya" type="button">Back to Maya</button></div>
+  </div>
+  <div id="tip" hidden></div><span id="measure" aria-hidden="true"></span>
+</div>
+
+<div class="floor">
+  <section id="fix" hidden>
+    <div class="side">
+      <h2>Move these keys first</h2>
+      <p>The ones that save the most come first, then the ones that would hurt most. Give each a second email with a different company, or a passkey.</p>
+      <p id="after" role="status"></p>
+      <button class="plain" id="save" type="button">Save a picture with no account names on it</button>
+    </div>
+    <div class="lift"><div class="paper"><ol id="plan"></ol></div></div>
+    <div id="lists"></div>
+  </section>
+
+  <section id="import">
+    <div class="side">
+      <h2>Hang the whole bunch at once</h2>
+      <p>Turn off your Wi-Fi, then drop in the CSV your password manager exports. The page keeps working, because there is no server behind it.</p>
+      <p>Keyfall reads the website, title and username columns. It skips passwords, notes and 2FA codes, saves nothing, and forgets everything when you close the tab.</p>
+      <dl>
+        <div><dt>Chrome, Edge, Brave</dt><dd>Password manager settings, Export passwords</dd></div>
+        <div><dt>Firefox</dt><dd>Passwords, the three-dot menu, Export passwords</dd></div>
+        <div><dt>Bitwarden, 1Password, Proton Pass, LastPass, KeePassXC</dt><dd>Export the vault as CSV, unencrypted</dd></div>
+        <div><dt>Apple Passwords</dt><dd>On a Mac: File, Export All Passwords to File</dd></div>
+      </dl>
+    </div>
+    <div class="lift"><div class="paper">
+      <div id="drop"><p>Drop the CSV here</p><input type="file" id="file" accept=".csv,text/csv,text/plain"><label for="file">Choose the file</label><p id="msg" role="status"></p></div>
+      <div class="field"><label for="sso">Accounts where you press “Sign in with Google”</label><textarea id="sso" spellcheck="false" placeholder="Figma&#10;Canva&#10;Duolingo"></textarea><small>One per line. Password managers don’t know about these. Google lists yours at myaccount.google.com/connections.</small></div>
+      <div class="field"><label for="vault">Where do your passwords live?</label><select id="vault"><option value="">A separate password manager</option><option>Google</option><option>Apple</option><option>Microsoft</option></select></div>
+      <div id="domains"></div>
+    </div></div>
+  </section>
+</div>
+
+<section id="limits">
+  <h2>What Keyfall can’t see</h2>
+  <div>
+    <p><b>It reads your login email, not each site’s recovery settings.</b> If a site also has your phone number or a second email on file, that key may survive.</p>
+    <p><b>A password still opens the door.</b> When your mailbox goes, most accounts keep working until you need a reset link or an emailed code. Keyfall counts those separately from the ones that go at once.</p>
+    <p><b>Usernames that aren’t emails</b> hang on their own hook, because nothing in the export says who can reset them.</p>
+    <p><b>Your phone number and your authenticator app</b> can lock you out too. No password manager export records which accounts use them.</p>
+    <p><b>Delete the CSV when you’re done.</b> It holds every password you own in plain text. Empty the trash as well.</p>
+  </div>
+  <footer><p>Keyfall is one HTML file you can read, save or change. If it showed you something, <a href="https://github.com/HarshDubey23/keyfall">star it on GitHub</a> so other people find it.</p><p>MIT licence</p></footer>
+</section>
+</main>
+<script>
+//@@CORE@@
+</script>
+<script>
+// Three.js and the 3D scene, minified. It gets the names to print on tags and hooks, nothing else. Source: src/scene.js, src/physics.js
+//@@SCENE@@
+</script>
+<script>
+//@@UI@@
+</script>
+</body>
+</html>

@@ -200,7 +200,7 @@ async function readFile(file) {
   if (!file) return;
   try {
     if (file.size > 2e7) throw new Error('That file is over 20 MB, so it is probably not a password export. Pick the CSV.');
-    const { accounts, vault } = readVault(await file.text()); if (!accounts.length) throw new Error('That file has the right columns but no logins in it.');
+    const { accounts, vault } = readVault(await file.text(), file.name); if (!accounts.length) throw new Error('That file has the right columns but no logins in it.');
     fileAccounts = accounts; $('vault').value = vault; showFile(); say(`${plural(accounts.length, 'login')} read. Now delete ${file.name}: it holds every password in plain text.`); $('hero').scrollIntoView();
   } catch (e) { say(e.message, true); }
 }

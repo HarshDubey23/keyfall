@@ -26,8 +26,8 @@ const MOVED = 'Moved';
 const KINDS = [
   ['It unlocks your other passwords.', /^(1password|bitwarden|lastpass|dashlane|nordpass|keepersecurity|enpass|roboform)\./],
   ['It holds your domain.', REGISTRARS],
-  ['Your money is in it.', /(bank|paypal|stripe|wise|revolut|venmo|cash\.app|razorpay|paytm|phonepe|zerodha|groww|coinbase|binance|kraken|schwab|fidelity|vanguard|chase|hsbc|barclays|monzo|amex|americanexpress|citi|wellsfargo|capitalone|intuit|klarna)/],
-  ['It holds government or health records.', /(\.gov(\.|$)|\.gob\.|\.gouv\.|\.nic\.in$|irs\.|uidai|login\.gov|id\.me|nhs|health)/],
+  ['Your money is in it.', /bank|^cash\.app$|^(paypal|stripe|wise|revolut|venmo|razorpay|paytm|phonepe|zerodha|groww|coinbase|binance|kraken|schwab|fidelity|vanguard|chase|hsbc|barclays|monzo|amex|americanexpress|citi|wellsfargo|capitalone|intuit|klarna)\./],
+  ['It holds government or health records.', /\.gov(\.|$)|\.gob\.|\.gouv\.|\.nic\.in$|^nhs\.|^id\.me$|health/],
   ['It controls your phone number.', /^(airtel|jio|myvi|verizon|att|t-mobile|vodafone|o2|ee|orange|telekom)\./],
   ['Your work is in it.', /^(github|gitlab|bitbucket|amazonaws|aws|vercel|netlify|digitalocean|slack|notion|figma|linkedin|npmjs|pypi|docker|heroku|atlassian)\./],
 ];
@@ -73,7 +73,7 @@ const mailProvider = domain => PROVIDERS.find(p => p[1].test(domain))?.[0];
 const label = (site, title) => (site ? site.split('.')[0] : title || '?').trim();
 
 // Reads any password manager's CSV by its column names. Only site, title and username leave this function.
-function readVault(text) {
+function readVault(text, file = '') {
   const [head = [], ...rows] = parseCSV(text);
   const names = head.map(h => h.trim().toLowerCase());
   const col = (...want) => names.findIndex(n => want.includes(n));
@@ -90,7 +90,9 @@ function readVault(text) {
     if (!seen.has(key)) seen.set(key, { id: key, name, site, email, user: email || ids.find(Boolean) || '' });
   }
   const header = names.join();
-  const vault = /^name,url,username,password(,note)?$/.test(header) ? 'Google' : /^title,url,username,password,notes,otpauth$/.test(header) ? 'Apple' : '';
+  // Chrome, Edge and Brave write the same columns, so only the file name says whose account holds the passwords.
+  const chromium = /edge/i.test(file) ? 'Microsoft' : /chrome|google/i.test(file) ? 'Google' : '';
+  const vault = /^name,url,username,password(,note)?$/.test(header) ? chromium : /^title,url,username,password,notes,otpauth$/.test(header) ? 'Apple' : '';
   return { accounts: [...seen.values()], vault };
 }
 

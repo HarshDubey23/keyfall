@@ -45,6 +45,8 @@ for (const engine of engines) test(engine, async t => {
     const held = await page.evaluate(() => document.documentElement.outerHTML.replace(/<script>[\s\S]*?<\/script>/g, '') + JSON.stringify([state.accounts, fileAccounts, fileAccounts.map(Object.values)]) + JSON.stringify({ ...localStorage, ...sessionStorage }) + document.cookie);
     assert.ok(!held.includes(SECRET) && !held.includes('JBSWY3DP'), 'a secret survived the import'); assert.equal(await page.evaluate(() => window.pwned), undefined);
     assert.deepEqual(page.problems, []); assert.deepEqual(page.requests, []);
+    await page.locator('#file').setInputFiles(csv('name,url,username,password\nNetflix,https://netflix.com,me@hotmail.com,x', 'Microsoft Edge Passwords.csv'));
+    await page.locator('#msg').filter({ hasText: '1 login read' }).waitFor(); assert.equal(await page.locator('#vault').inputValue(), 'Microsoft');
   });
 
   await t.test('bad files: a reason, and the wall stays', async () => {

@@ -32,7 +32,9 @@ test('every supported export yields the same account, and never the password', (
     assert.equal(v.accounts[0].email, 'me@gmail.com', app);
     assert.ok(!JSON.stringify(v).includes(S), app + ' leaked a secret');
   }
-  assert.equal(k.readVault(exports.chrome).vault, 'Google');
+  // Chrome, Edge and Brave write the same columns. Only the file name tells them apart.
+  for (const [file, holder] of [['Chrome Passwords.csv', 'Google'], ['Google Passwords (1).csv', 'Google'], ['Microsoft Edge Passwords.csv', 'Microsoft'], ['Brave Passwords.csv', ''], ['export.csv', '']])
+    assert.equal(k.readVault(exports.chrome, file).vault, holder, file);
   assert.equal(k.readVault(exports.apple).vault, 'Apple');
   assert.equal(k.readVault(exports.bitwarden).vault, '');
 });
@@ -131,4 +133,11 @@ test('falling keys: they land, stay in the room and come to rest', async () => {
     const p = new Vector3(), q = new Quaternion(); w.pose(b, 0, p, q);
     assert.ok(p.toArray().every(Number.isFinite)); assert.ok(p.y > -8.01 && p.y < -5, `y ${p.y}`); assert.ok(p.z > -.05 && p.z < 11.1, `z ${p.z}`); assert.ok(Math.abs(q.length() - 1) < 1e-6);
   }
+});
+
+test('labels: a brand inside another word does not count', () => {
+  const why = site => k.plan({ accounts: k.readVault(`url,username,password\nhttps://${site},me@gmail.com,x`).accounts }, 'Google')[0].why;
+  for (const site of ['purchase.com', 'otherwise.com', 'cities.com', 'stairs.com', 'android.me']) assert.equal(why(site), '', site);
+  for (const site of ['chase.com', 'wise.com', 'paypal.com', 'cash.app', 'hsbc.co.uk', 'icicibank.com', 'bankofamerica.com']) assert.equal(why(site), 'Your money is in it.', site);
+  for (const site of ['irs.gov', 'nhs.uk', 'id.me', 'incometax.gov.in']) assert.equal(why(site), 'It holds government or health records.', site);
 });

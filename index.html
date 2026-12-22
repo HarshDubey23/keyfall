@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- The browser enforces this line: only the scripts below may run, and none of them may open a connection. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s3WGBn8o5hoFTM2b0RxHhfypGKIFY8VuLSLH8mlDRfg=' 'sha256-k06LUedNN07/9BGd5DQ0dP0vlJWHHsNT8G8K1pOxqbI=' 'sha256-9rAeSMbnn9m4uQjNSSM5UWxcOtKSInkgVcYLwxXbUuE='; style-src 'sha256-bNVH269Ku8F1hAqwooqQznZiV4kIYbt46t7lgTvLFao=' 'sha256-gvGCAhVwAuJ2+zu/El+k72SOVTv01QjabympNjM9OEE='; font-src data:; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uldxMFCsjm4y4e2gM249RjfDpzQmz3avezX43mF3w+M=' 'sha256-k06LUedNN07/9BGd5DQ0dP0vlJWHHsNT8G8K1pOxqbI=' 'sha256-frvs5cNQOrm225gaAF7TbSd+G2FeeIb6/NKtQiYvSPo='; style-src 'sha256-bNVH269Ku8F1hAqwooqQznZiV4kIYbt46t7lgTvLFao=' 'sha256-gvGCAhVwAuJ2+zu/El+k72SOVTv01QjabympNjM9OEE='; font-src data:; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Keyfall: what falls if Google locks you out?</title>
 <meta name="description" content="Hang every account on the mailbox that can reset it, pull the hook out, and see what you lose. Runs offline in one HTML file.">
@@ -216,8 +216,8 @@ const MOVED = 'Moved';
 const KINDS = [
   ['It unlocks your other passwords.', /^(1password|bitwarden|lastpass|dashlane|nordpass|keepersecurity|enpass|roboform)\./],
   ['It holds your domain.', REGISTRARS],
-  ['Your money is in it.', /(bank|paypal|stripe|wise|revolut|venmo|cash\.app|razorpay|paytm|phonepe|zerodha|groww|coinbase|binance|kraken|schwab|fidelity|vanguard|chase|hsbc|barclays|monzo|amex|americanexpress|citi|wellsfargo|capitalone|intuit|klarna)/],
-  ['It holds government or health records.', /(\.gov(\.|$)|\.gob\.|\.gouv\.|\.nic\.in$|irs\.|uidai|login\.gov|id\.me|nhs|health)/],
+  ['Your money is in it.', /bank|^cash\.app$|^(paypal|stripe|wise|revolut|venmo|razorpay|paytm|phonepe|zerodha|groww|coinbase|binance|kraken|schwab|fidelity|vanguard|chase|hsbc|barclays|monzo|amex|americanexpress|citi|wellsfargo|capitalone|intuit|klarna)\./],
+  ['It holds government or health records.', /\.gov(\.|$)|\.gob\.|\.gouv\.|\.nic\.in$|^nhs\.|^id\.me$|health/],
   ['It controls your phone number.', /^(airtel|jio|myvi|verizon|att|t-mobile|vodafone|o2|ee|orange|telekom)\./],
   ['Your work is in it.', /^(github|gitlab|bitbucket|amazonaws|aws|vercel|netlify|digitalocean|slack|notion|figma|linkedin|npmjs|pypi|docker|heroku|atlassian)\./],
 ];
@@ -263,7 +263,7 @@ const mailProvider = domain => PROVIDERS.find(p => p[1].test(domain))?.[0];
 const label = (site, title) => (site ? site.split('.')[0] : title || '?').trim();
 
 // Reads any password manager's CSV by its column names. Only site, title and username leave this function.
-function readVault(text) {
+function readVault(text, file = '') {
   const [head = [], ...rows] = parseCSV(text);
   const names = head.map(h => h.trim().toLowerCase());
   const col = (...want) => names.findIndex(n => want.includes(n));
@@ -280,7 +280,9 @@ function readVault(text) {
     if (!seen.has(key)) seen.set(key, { id: key, name, site, email, user: email || ids.find(Boolean) || '' });
   }
   const header = names.join();
-  const vault = /^name,url,username,password(,note)?$/.test(header) ? 'Google' : /^title,url,username,password,notes,otpauth$/.test(header) ? 'Apple' : '';
+  // Chrome, Edge and Brave write the same columns, so only the file name says whose account holds the passwords.
+  const chromium = /edge/i.test(file) ? 'Microsoft' : /chrome|google/i.test(file) ? 'Google' : '';
+  const vault = /^name,url,username,password(,note)?$/.test(header) ? chromium : /^title,url,username,password,notes,otpauth$/.test(header) ? 'Apple' : '';
   return { accounts: [...seen.values()], vault };
 }
 
@@ -4943,7 +4945,7 @@ async function readFile(file) {
   if (!file) return;
   try {
     if (file.size > 2e7) throw new Error('That file is over 20 MB, so it is probably not a password export. Pick the CSV.');
-    const { accounts, vault } = readVault(await file.text()); if (!accounts.length) throw new Error('That file has the right columns but no logins in it.');
+    const { accounts, vault } = readVault(await file.text(), file.name); if (!accounts.length) throw new Error('That file has the right columns but no logins in it.');
     fileAccounts = accounts; $('vault').value = vault; showFile(); say(`${plural(accounts.length, 'login')} read. Now delete ${file.name}: it holds every password in plain text.`); $('hero').scrollIntoView();
   } catch (e) { say(e.message, true); }
 }

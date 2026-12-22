@@ -21,6 +21,10 @@ const PROVIDERS = [
 const REGISTRARS = /^(namecheap|godaddy|porkbun|cloudflare|gandi|hover|name|dynadot|namesilo|squarespace|wix|ionos|ovh|ovhcloud|hostinger|bluehost|spaceship|enom|networksolutions|register|bigrock|inwx|infomaniak|domain|domains|key-systems|tucows|epik|netim|namebright|regery)\.[a-z.]+$/;
 const UNKNOWN = 'No email on file';
 const MOVED = 'Moved';
+const CARRIER = 'your carrier'; // holds every key that opens with a code sent to your phone number
+const PHONE_APPS = /^(whatsapp\.com|telegram\.org|signal\.org|phonepe\.com|paytm\.com)$/;
+// shortcut: any ten-digit username counts as a phone number, so a ten-digit customer number lands on the wrong hook; ask the person if that turns out common
+const isPhone = user => /^(\+\d{8,15}|\d{10})$/.test(user.replace(/[\s().-]/g, ''));
 
 // What to rescue first. Order is the priority.
 const KINDS = [
@@ -86,8 +90,8 @@ function readVault(text, file = '') {
     const ids = [r[mail], r[user]].map(v => (v || '').trim());
     const email = ids.find(v => EMAIL.test(v))?.toLowerCase() || '';
     if (!site && !email) continue; // secure notes, cards, Wi-Fi passwords
-    const key = (site || name.toLowerCase()) + '|' + (email || ids.find(Boolean) || '').toLowerCase();
-    if (!seen.has(key)) seen.set(key, { id: key, name, site, email, user: email || ids.find(Boolean) || '' });
+    const login = email || ids.find(Boolean) || '', key = (site || name.toLowerCase()) + '|' + login.toLowerCase(), phone = !email && (PHONE_APPS.test(site) || isPhone(login));
+    if (!seen.has(key)) seen.set(key, { id: key, name, site, email, user: login, ...(phone && { phone }) });
   }
   const header = names.join();
   // Chrome, Edge and Brave write the same columns, so only the file name says whose account holds the passwords.
@@ -104,6 +108,7 @@ const readSSO = (text, via) => [...new Set(text.split('\n').map(l => l.trim()).f
 function boardOf(a, moved) {
   if (moved?.has(a.id)) return MOVED;
   if (a.via) return a.via;
+  if (a.phone) return CARRIER;
   const own = a.site && PROVIDERS.find(p => p[2].test(a.site));
   if (own) return own[0];
   const domain = a.email.match(EMAIL)?.[1];
@@ -160,10 +165,10 @@ function plan(state, root, max = 7) {
   }).sort((a, b) => b.saves - a.saves || a.rank - b.rank || a.account.name.localeCompare(b.account.name)).slice(0, max);
 }
 
-// A dare link holds two counts and a provider, never an account. "domain" stands in for a domain of your own.
-const dareLink = (n, total, root) => `https://harshdubey23.github.io/keyfall/#${n}-${total}-${isOwnDomain(root) ? 'domain' : root}`;
+// A dare link holds two counts and who did it, never an account. "domain" stands in for a domain of your own.
+const dareLink = (n, total, root) => `https://harshdubey23.github.io/keyfall/#${n}-${total}-${isOwnDomain(root) ? 'domain' : root === CARRIER ? 'carrier' : root}`;
 function readDare(hash) {
   const [, n, total, root] = hash.match(/^#(\d{1,5})-(\d{1,5})-([A-Za-z.]+)$/) || [];
-  return +total > 0 && +n <= +total && (root === 'domain' || PROVIDERS.some(p => p[0] === root)) ? { n: +n, total: +total, root } : null;
+  return +total > 0 && +n <= +total && (root === 'domain' || root === 'carrier' || PROVIDERS.some(p => p[0] === root)) ? { n: +n, total: +total, root } : null;
 }
 // ---- end core ----

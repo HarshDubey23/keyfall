@@ -5,7 +5,8 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 // name, site, and the page where you change its email. A link is listed only if it answered when last checked.
-const SERVICES = `Netflix netflix.com https://www.netflix.com/account
+const SERVICES = `WhatsApp whatsapp.com
+Netflix netflix.com https://www.netflix.com/account
 Spotify spotify.com https://www.spotify.com/account/profile/
 Amazon amazon.com https://www.amazon.com/gp/css/homepage.html
 PayPal paypal.com
@@ -16,6 +17,8 @@ Reddit reddit.com https://www.reddit.com/settings/account
 Discord discord.com https://discord.com/channels/@me
 LinkedIn linkedin.com https://www.linkedin.com/mypreferences/d/manage-email-addresses
 GitHub github.com https://github.com/settings/emails
+Telegram telegram.org
+Signal signal.org
 Steam steampowered.com https://store.steampowered.com/account/
 PlayStation playstation.com https://www.playstation.com/acct/management
 Epic epicgames.com
@@ -30,6 +33,8 @@ Revolut revolut.com https://app.revolut.com/settings
 Stripe stripe.com https://dashboard.stripe.com/settings/user
 Coinbase coinbase.com https://accounts.coinbase.com/profile
 Chase chase.com
+PhonePe phonepe.com
+Paytm paytm.com
 Dropbox dropbox.com https://www.dropbox.com/account/general
 Notion notion.so https://www.notion.so/my-account
 Figma figma.com https://www.figma.com/settings
@@ -111,7 +116,7 @@ function fillSelect(select, names, value) {
 function idle() {
   const list = hookable().sort((a, b) => count(b) - count(a)); if (!list.includes(root)) root = list[0] || 'Google';
   document.body.dataset.view = 'idle'; fillSelect($('root'), list, root); const n = count(root);
-  $('lead').textContent = mode === 'demo' && dare ? `Whoever sent you this loses ${dare.n} of ${dare.total} accounts to ${dare.root === 'domain' ? 'their own domain' : dare.root}. Watch Maya’s fall, then hang yours.` : mode === 'demo' ? `Maya is made up. Of her ${total()} accounts, ${root} can reset ${n}.` : `Of your ${plural(total(), 'account')}, ${root} can reset ${n}.`;
+  $('lead').textContent = mode === 'demo' && dare ? `Whoever sent you this loses ${dare.n} of ${dare.total} accounts to ${{ domain: 'their own domain', carrier: 'their carrier' }[dare.root] || dare.root}. Watch Maya’s fall, then hang yours.` : mode === 'demo' ? `Maya is made up. Of her ${total()} accounts, ${root} can reset ${n}.` : `Of your ${plural(total(), 'account')}, ${root} can reset ${n}.`;
   $('pull').firstElementChild.textContent = `Hold to pull ${root} out`; $('fix').hidden = true;
 }
 
@@ -121,7 +126,7 @@ function lockOut() {
   document.body.dataset.view = 'down';
   $('gone').textContent = `${list.length} of ${total()} gone`;
   const chain = [...down].filter(d => d !== root), a = chain[0] && state.accounts.find(x => x.id === state.registrar[chain[0]]);
-  $('how').textContent = (now ? `${now} at once, ${list.length - now} the next time a site wants a reset or an emailed code.` : 'Each one goes the next time its site wants a reset or an emailed code.') + (a ? ` ${chain[0]} fell too, because ${nameOf(a)} holds that domain and resets through ${boardOf(a, state.moved)}.` : '') + versus(list.length / total());
+  $('how').textContent = (now ? `${now} at once, ${list.length - now} the next time a site wants a reset or a login code.` : 'Each one goes the next time its site wants a reset or a login code.') + (a ? ` ${chain[0]} fell too, because ${nameOf(a)} holds that domain and resets through ${boardOf(a, state.moved)}.` : '') + versus(list.length / total());
   $('try').hidden = mode !== 'demo'; $('first').className = mode === 'demo' ? 'plain' : 'tag'; report(fallen); offer(list.length);
 }
 
@@ -149,7 +154,7 @@ function report(fallen) {
   const done = state.accounts.filter(a => state.moved.has(a.id)), todo = plan(state, broken, Math.max(1, 7 - done.length));
   const row = (a, saves, why, checked) => {
     const li = el('li'), lab = el('label'), box = el('input'), text = el('span', null, 'what'), url = known(a)?.url; box.type = 'checkbox'; box.checked = checked; box.dataset.id = a.id;
-    text.append(el('b', nameOf(a)), el('small', [why, a.via ? `Add a password or passkey, so ${a.via} isn’t the only way in.` : `Change its email to one outside ${broken}.`].filter(Boolean).join(' '))); lab.append(box, text); li.append(lab);
+    text.append(el('b', nameOf(a)), el('small', [why, a.via ? `Add a password or passkey, so ${a.via} isn’t the only way in.` : a.phone ? 'Add an email or a passkey if it offers one, so a texted code isn’t the only way in.' : `Change its email to one outside ${broken}.`].filter(Boolean).join(' '))); lab.append(box, text); li.append(lab);
     if (saves > 1) li.append(el('span', `saves ${saves}`, 'saves')); if (url) { const go = el('a', 'Open its settings'); go.href = url; go.target = '_blank'; go.rel = 'noreferrer'; li.append(go); } return li;
   };
   $('plan').replaceChildren(...done.map(a => row(a, 0, '', true)), ...todo.map(s => row(s.account, s.saves, s.why, false)));
@@ -158,22 +163,22 @@ function report(fallen) {
   for (const l of loops(state)) box.append(el('p', `Loop: ${nameOf(l.account)} holds ${l.domain}, but its reset emails go to ${l.domain}. If that domain lapses, nobody can let you back in.`, 'loop'));
   const section = (title, note, items) => { if (items.length) box.append(el('h3', title), el('p', note), el('p', items.map(f => nameOf(f.account)).sort((a, b) => a.localeCompare(b)).join(', '), 'names')); };
   section('Gone at once', state.vault === broken ? `Your passwords live with ${broken}, so they go with the reset emails.` : `You sign in to these with ${broken} itself.`, list.filter(f => f.now));
-  section('Gone at the next reset', 'Your password still works until you forget it, the site logs you out, or it emails you a code.', list.filter(f => !f.now));
+  section('Gone at the next reset', 'Your password still works until you forget it, the site logs you out, or it sends you a code.', list.filter(f => !f.now));
 }
 $('plan').onchange = e => { const { id } = e.target.dataset; e.target.checked ? state.moved.add(id) : state.moved.delete(id); const f = fall(state, broken); report(f.fallen); $('gone').textContent = `${f.fallen.size} of ${total()} gone`; offer(f.fallen.size); document.querySelector(`#plan input[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); };
 
 // ---- no file: tap what you use ----
-const OWN = 'my own domain';
-const mailbox = () => $('box').value === OWN ? $('domain').value.trim().toLowerCase().replace(/^.*@/, '') : $('box').value;
+const OWN = 'my own domain', NUMBER = 'my phone number';
+const mailbox = () => $('box').value === OWN ? $('domain').value.trim().toLowerCase().replace(/^.*@/, '') : $('box').value === NUMBER ? CARRIER : $('box').value;
 function openPicker() {
-  mode = 'tap'; broken = null; fileAccounts = []; document.body.dataset.view = 'pick'; fillSelect($('box'), ['Google', 'Microsoft', 'Apple', 'Yahoo', 'Proton', OWN], 'Google'); $('domain').hidden = true; refreshTaps();
+  mode = 'tap'; broken = null; fileAccounts = []; document.body.dataset.view = 'pick'; fillSelect($('box'), ['Google', 'Microsoft', 'Apple', 'Yahoo', 'Proton', NUMBER, OWN], 'Google'); $('domain').hidden = true; refreshTaps();
   $('names').firstElementChild.focus({ preventScroll: true });
 }
 const MAIL = { Google: 'gmail.com', Microsoft: 'outlook.com', Apple: 'icloud.com', Yahoo: 'yahoo.com', Proton: 'proton.me' };
 function tap(s) {
   const at = tapped.findIndex(a => a.site === s.site); if (at >= 0) { tapped.splice(at, 1); refreshTaps(); return; }
-  const box = mailbox(), domain = MAIL[box] || box; if (!EMAIL.test('me@' + domain)) { $('domain').focus(); return; }
-  const via = $('via').checked && /^(Google|Microsoft|Apple)$/.test(box) ? box : undefined, a = { id: 'tap|' + s.site, name: s.name, site: s.site, email: 'me@' + domain, user: '', ...(via && { via }) };
+  const box = mailbox(), phone = box === CARRIER || PHONE_APPS.test(s.site), domain = MAIL[box] || box; if (!phone && !EMAIL.test('me@' + domain)) { $('domain').focus(); return; }
+  const via = !phone && $('via').checked && /^(Google|Microsoft|Apple)$/.test(box) ? box : undefined, a = { id: 'tap|' + s.site, name: s.name, site: s.site, email: phone ? '' : 'me@' + domain, user: '', ...(phone && { phone }), ...(via && { via }) };
   tapped.push(a); state.accounts = [...tapped]; state.registrar = guessRegistrar(state.accounts); const where = boardOf(a);
   if (where === root && tapped.length > 1 && !Object.keys(state.registrar).length) scene.addKey(tagFor(a)); else refreshTaps(); showTaps();
 }
@@ -221,7 +226,7 @@ $('maya').onclick = () => { demo(); hang(.012); idle(); };
 // ---- show someone: counts only, and the tags in the shot are blank ----
 const TYPE = window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) : '';
 let clip = null;
-const because = () => isOwnDomain(broken) ? `if ${mode === 'demo' ? 'Maya’s' : 'my'} domain lapses` : `if ${broken} locks ${mode === 'demo' ? 'Maya' : 'me'} out`;
+const because = () => isOwnDomain(broken) ? `if ${mode === 'demo' ? 'Maya’s' : 'my'} domain lapses` : `if ${broken === CARRIER ? 'my carrier' : broken} locks ${mode === 'demo' ? 'Maya' : 'me'} out`;
 const download = (blob, name) => { const a = el('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 function letter(g, w, size, title) {
   const shade = g.createLinearGradient(0, 0, 0, 260 * size); shade.addColorStop(0, 'rgb(5 9 54 / .75)'); shade.addColorStop(1, 'rgb(5 9 54 / 0)'); g.fillStyle = shade; g.fillRect(0, 0, w, 260 * size);

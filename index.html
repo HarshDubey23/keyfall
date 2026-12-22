@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- The browser enforces this line: only the scripts below may run, and none of them may open a connection. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+XqEZeNZxEW+xCUKt5xl3UinUHLoUUKh99aG5JqTsNA=' 'sha256-pHd44jP9OBdgn497Q5rqMI7aUbXuuiTcoLuErZpU15A=' 'sha256-lGtOStgVWz5PH3CPTdiAvgTHtSKuE7oPZbh73FAU90Q='; style-src 'sha256-bNVH269Ku8F1hAqwooqQznZiV4kIYbt46t7lgTvLFao=' 'sha256-7n9ejJOMd9QfDUZy8sRvhOfgKNUM7PdtFuLlJWXHy3U='; font-src data:; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-h+V6UnKL0VgjzuEXy6ZrrvGlwK28omzjGX7v+o48li8=' 'sha256-pHd44jP9OBdgn497Q5rqMI7aUbXuuiTcoLuErZpU15A=' 'sha256-UEK7BJHL/otEr21HnDeAwkzO8PiuF+G6SG51yHXkQE8='; style-src 'sha256-bNVH269Ku8F1hAqwooqQznZiV4kIYbt46t7lgTvLFao=' 'sha256-7n9ejJOMd9QfDUZy8sRvhOfgKNUM7PdtFuLlJWXHy3U='; font-src data:; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Keyfall: what falls if Google locks you out?</title>
 <meta name="description" content="Hang every account on the mailbox that can reset it, pull the hook out, and see what you lose. Runs offline in one HTML file.">
@@ -117,7 +117,7 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-b
   <header>
     <strong>Keyfall</strong>
     <button class="plain" id="sound" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="waves" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><span>Sound off</span></button>
-    <a href="https://github.com/HarshDubey23/keyfall">GitHub</a>
+    <a href="https://github.com/HarshDubey23/keyfall">Star on GitHub</a>
   </header>
 
   <div class="say idle">
@@ -183,7 +183,7 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-b
     <p><b>It reads your login email, not each site’s recovery settings.</b> If a site also has your phone number or a second email on file, that key may survive.</p>
     <p><b>A password still opens the door.</b> When your mailbox goes, most accounts keep working until you need a reset link or an emailed code. Keyfall counts those separately from the ones that go at once.</p>
     <p><b>Usernames that aren’t emails</b> hang on their own hook, because nothing in the export says who can reset them.</p>
-    <p><b>Your phone number and your authenticator app</b> can lock you out too. No password manager export records which accounts use them.</p>
+    <p><b>Your authenticator app</b> can lock you out too, and no export says which accounts use it. Your phone number only counts where it is your username, or where you hang a key on it yourself.</p>
     <p><b>Delete the CSV when you’re done.</b> It holds every password you own in plain text. Empty the trash as well.</p>
   </div>
   <footer><p>Keyfall is one HTML file you can read, save or change. If it showed you something, <a href="https://github.com/HarshDubey23/keyfall">star it on GitHub</a> so other people find it.</p><p>MIT licence</p></footer>
@@ -213,6 +213,10 @@ const PROVIDERS = [
 const REGISTRARS = /^(namecheap|godaddy|porkbun|cloudflare|gandi|hover|name|dynadot|namesilo|squarespace|wix|ionos|ovh|ovhcloud|hostinger|bluehost|spaceship|enom|networksolutions|register|bigrock|inwx|infomaniak|domain|domains|key-systems|tucows|epik|netim|namebright|regery)\.[a-z.]+$/;
 const UNKNOWN = 'No email on file';
 const MOVED = 'Moved';
+const CARRIER = 'your carrier'; // holds every key that opens with a code sent to your phone number
+const PHONE_APPS = /^(whatsapp\.com|telegram\.org|signal\.org|phonepe\.com|paytm\.com)$/;
+// shortcut: any ten-digit username counts as a phone number, so a ten-digit customer number lands on the wrong hook; ask the person if that turns out common
+const isPhone = user => /^(\+\d{8,15}|\d{10})$/.test(user.replace(/[\s().-]/g, ''));
 
 // What to rescue first. Order is the priority.
 const KINDS = [
@@ -278,8 +282,8 @@ function readVault(text, file = '') {
     const ids = [r[mail], r[user]].map(v => (v || '').trim());
     const email = ids.find(v => EMAIL.test(v))?.toLowerCase() || '';
     if (!site && !email) continue; // secure notes, cards, Wi-Fi passwords
-    const key = (site || name.toLowerCase()) + '|' + (email || ids.find(Boolean) || '').toLowerCase();
-    if (!seen.has(key)) seen.set(key, { id: key, name, site, email, user: email || ids.find(Boolean) || '' });
+    const login = email || ids.find(Boolean) || '', key = (site || name.toLowerCase()) + '|' + login.toLowerCase(), phone = !email && (PHONE_APPS.test(site) || isPhone(login));
+    if (!seen.has(key)) seen.set(key, { id: key, name, site, email, user: login, ...(phone && { phone }) });
   }
   const header = names.join();
   // Chrome, Edge and Brave write the same columns, so only the file name says whose account holds the passwords.
@@ -296,6 +300,7 @@ const readSSO = (text, via) => [...new Set(text.split('\n').map(l => l.trim()).f
 function boardOf(a, moved) {
   if (moved?.has(a.id)) return MOVED;
   if (a.via) return a.via;
+  if (a.phone) return CARRIER;
   const own = a.site && PROVIDERS.find(p => p[2].test(a.site));
   if (own) return own[0];
   const domain = a.email.match(EMAIL)?.[1];
@@ -352,11 +357,11 @@ function plan(state, root, max = 7) {
   }).sort((a, b) => b.saves - a.saves || a.rank - b.rank || a.account.name.localeCompare(b.account.name)).slice(0, max);
 }
 
-// A dare link holds two counts and a provider, never an account. "domain" stands in for a domain of your own.
-const dareLink = (n, total, root) => `https://harshdubey23.github.io/keyfall/#${n}-${total}-${isOwnDomain(root) ? 'domain' : root}`;
+// A dare link holds two counts and who did it, never an account. "domain" stands in for a domain of your own.
+const dareLink = (n, total, root) => `https://harshdubey23.github.io/keyfall/#${n}-${total}-${isOwnDomain(root) ? 'domain' : root === CARRIER ? 'carrier' : root}`;
 function readDare(hash) {
   const [, n, total, root] = hash.match(/^#(\d{1,5})-(\d{1,5})-([A-Za-z.]+)$/) || [];
-  return +total > 0 && +n <= +total && (root === 'domain' || PROVIDERS.some(p => p[0] === root)) ? { n: +n, total: +total, root } : null;
+  return +total > 0 && +n <= +total && (root === 'domain' || root === 'carrier' || PROVIDERS.some(p => p[0] === root)) ? { n: +n, total: +total, root } : null;
 }
 // ---- end core ----
 </script>
@@ -4759,7 +4764,8 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 // name, site, and the page where you change its email. A link is listed only if it answered when last checked.
-const SERVICES = `Netflix netflix.com https://www.netflix.com/account
+const SERVICES = `WhatsApp whatsapp.com
+Netflix netflix.com https://www.netflix.com/account
 Spotify spotify.com https://www.spotify.com/account/profile/
 Amazon amazon.com https://www.amazon.com/gp/css/homepage.html
 PayPal paypal.com
@@ -4770,6 +4776,8 @@ Reddit reddit.com https://www.reddit.com/settings/account
 Discord discord.com https://discord.com/channels/@me
 LinkedIn linkedin.com https://www.linkedin.com/mypreferences/d/manage-email-addresses
 GitHub github.com https://github.com/settings/emails
+Telegram telegram.org
+Signal signal.org
 Steam steampowered.com https://store.steampowered.com/account/
 PlayStation playstation.com https://www.playstation.com/acct/management
 Epic epicgames.com
@@ -4784,6 +4792,8 @@ Revolut revolut.com https://app.revolut.com/settings
 Stripe stripe.com https://dashboard.stripe.com/settings/user
 Coinbase coinbase.com https://accounts.coinbase.com/profile
 Chase chase.com
+PhonePe phonepe.com
+Paytm paytm.com
 Dropbox dropbox.com https://www.dropbox.com/account/general
 Notion notion.so https://www.notion.so/my-account
 Figma figma.com https://www.figma.com/settings
@@ -4865,7 +4875,7 @@ function fillSelect(select, names, value) {
 function idle() {
   const list = hookable().sort((a, b) => count(b) - count(a)); if (!list.includes(root)) root = list[0] || 'Google';
   document.body.dataset.view = 'idle'; fillSelect($('root'), list, root); const n = count(root);
-  $('lead').textContent = mode === 'demo' && dare ? `Whoever sent you this loses ${dare.n} of ${dare.total} accounts to ${dare.root === 'domain' ? 'their own domain' : dare.root}. Watch Maya’s fall, then hang yours.` : mode === 'demo' ? `Maya is made up. Of her ${total()} accounts, ${root} can reset ${n}.` : `Of your ${plural(total(), 'account')}, ${root} can reset ${n}.`;
+  $('lead').textContent = mode === 'demo' && dare ? `Whoever sent you this loses ${dare.n} of ${dare.total} accounts to ${{ domain: 'their own domain', carrier: 'their carrier' }[dare.root] || dare.root}. Watch Maya’s fall, then hang yours.` : mode === 'demo' ? `Maya is made up. Of her ${total()} accounts, ${root} can reset ${n}.` : `Of your ${plural(total(), 'account')}, ${root} can reset ${n}.`;
   $('pull').firstElementChild.textContent = `Hold to pull ${root} out`; $('fix').hidden = true;
 }
 
@@ -4875,7 +4885,7 @@ function lockOut() {
   document.body.dataset.view = 'down';
   $('gone').textContent = `${list.length} of ${total()} gone`;
   const chain = [...down].filter(d => d !== root), a = chain[0] && state.accounts.find(x => x.id === state.registrar[chain[0]]);
-  $('how').textContent = (now ? `${now} at once, ${list.length - now} the next time a site wants a reset or an emailed code.` : 'Each one goes the next time its site wants a reset or an emailed code.') + (a ? ` ${chain[0]} fell too, because ${nameOf(a)} holds that domain and resets through ${boardOf(a, state.moved)}.` : '') + versus(list.length / total());
+  $('how').textContent = (now ? `${now} at once, ${list.length - now} the next time a site wants a reset or a login code.` : 'Each one goes the next time its site wants a reset or a login code.') + (a ? ` ${chain[0]} fell too, because ${nameOf(a)} holds that domain and resets through ${boardOf(a, state.moved)}.` : '') + versus(list.length / total());
   $('try').hidden = mode !== 'demo'; $('first').className = mode === 'demo' ? 'plain' : 'tag'; report(fallen); offer(list.length);
 }
 
@@ -4903,7 +4913,7 @@ function report(fallen) {
   const done = state.accounts.filter(a => state.moved.has(a.id)), todo = plan(state, broken, Math.max(1, 7 - done.length));
   const row = (a, saves, why, checked) => {
     const li = el('li'), lab = el('label'), box = el('input'), text = el('span', null, 'what'), url = known(a)?.url; box.type = 'checkbox'; box.checked = checked; box.dataset.id = a.id;
-    text.append(el('b', nameOf(a)), el('small', [why, a.via ? `Add a password or passkey, so ${a.via} isn’t the only way in.` : `Change its email to one outside ${broken}.`].filter(Boolean).join(' '))); lab.append(box, text); li.append(lab);
+    text.append(el('b', nameOf(a)), el('small', [why, a.via ? `Add a password or passkey, so ${a.via} isn’t the only way in.` : a.phone ? 'Add an email or a passkey if it offers one, so a texted code isn’t the only way in.' : `Change its email to one outside ${broken}.`].filter(Boolean).join(' '))); lab.append(box, text); li.append(lab);
     if (saves > 1) li.append(el('span', `saves ${saves}`, 'saves')); if (url) { const go = el('a', 'Open its settings'); go.href = url; go.target = '_blank'; go.rel = 'noreferrer'; li.append(go); } return li;
   };
   $('plan').replaceChildren(...done.map(a => row(a, 0, '', true)), ...todo.map(s => row(s.account, s.saves, s.why, false)));
@@ -4912,22 +4922,22 @@ function report(fallen) {
   for (const l of loops(state)) box.append(el('p', `Loop: ${nameOf(l.account)} holds ${l.domain}, but its reset emails go to ${l.domain}. If that domain lapses, nobody can let you back in.`, 'loop'));
   const section = (title, note, items) => { if (items.length) box.append(el('h3', title), el('p', note), el('p', items.map(f => nameOf(f.account)).sort((a, b) => a.localeCompare(b)).join(', '), 'names')); };
   section('Gone at once', state.vault === broken ? `Your passwords live with ${broken}, so they go with the reset emails.` : `You sign in to these with ${broken} itself.`, list.filter(f => f.now));
-  section('Gone at the next reset', 'Your password still works until you forget it, the site logs you out, or it emails you a code.', list.filter(f => !f.now));
+  section('Gone at the next reset', 'Your password still works until you forget it, the site logs you out, or it sends you a code.', list.filter(f => !f.now));
 }
 $('plan').onchange = e => { const { id } = e.target.dataset; e.target.checked ? state.moved.add(id) : state.moved.delete(id); const f = fall(state, broken); report(f.fallen); $('gone').textContent = `${f.fallen.size} of ${total()} gone`; offer(f.fallen.size); document.querySelector(`#plan input[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); };
 
 // ---- no file: tap what you use ----
-const OWN = 'my own domain';
-const mailbox = () => $('box').value === OWN ? $('domain').value.trim().toLowerCase().replace(/^.*@/, '') : $('box').value;
+const OWN = 'my own domain', NUMBER = 'my phone number';
+const mailbox = () => $('box').value === OWN ? $('domain').value.trim().toLowerCase().replace(/^.*@/, '') : $('box').value === NUMBER ? CARRIER : $('box').value;
 function openPicker() {
-  mode = 'tap'; broken = null; fileAccounts = []; document.body.dataset.view = 'pick'; fillSelect($('box'), ['Google', 'Microsoft', 'Apple', 'Yahoo', 'Proton', OWN], 'Google'); $('domain').hidden = true; refreshTaps();
+  mode = 'tap'; broken = null; fileAccounts = []; document.body.dataset.view = 'pick'; fillSelect($('box'), ['Google', 'Microsoft', 'Apple', 'Yahoo', 'Proton', NUMBER, OWN], 'Google'); $('domain').hidden = true; refreshTaps();
   $('names').firstElementChild.focus({ preventScroll: true });
 }
 const MAIL = { Google: 'gmail.com', Microsoft: 'outlook.com', Apple: 'icloud.com', Yahoo: 'yahoo.com', Proton: 'proton.me' };
 function tap(s) {
   const at = tapped.findIndex(a => a.site === s.site); if (at >= 0) { tapped.splice(at, 1); refreshTaps(); return; }
-  const box = mailbox(), domain = MAIL[box] || box; if (!EMAIL.test('me@' + domain)) { $('domain').focus(); return; }
-  const via = $('via').checked && /^(Google|Microsoft|Apple)$/.test(box) ? box : undefined, a = { id: 'tap|' + s.site, name: s.name, site: s.site, email: 'me@' + domain, user: '', ...(via && { via }) };
+  const box = mailbox(), phone = box === CARRIER || PHONE_APPS.test(s.site), domain = MAIL[box] || box; if (!phone && !EMAIL.test('me@' + domain)) { $('domain').focus(); return; }
+  const via = !phone && $('via').checked && /^(Google|Microsoft|Apple)$/.test(box) ? box : undefined, a = { id: 'tap|' + s.site, name: s.name, site: s.site, email: phone ? '' : 'me@' + domain, user: '', ...(phone && { phone }), ...(via && { via }) };
   tapped.push(a); state.accounts = [...tapped]; state.registrar = guessRegistrar(state.accounts); const where = boardOf(a);
   if (where === root && tapped.length > 1 && !Object.keys(state.registrar).length) scene.addKey(tagFor(a)); else refreshTaps(); showTaps();
 }
@@ -4975,7 +4985,7 @@ $('maya').onclick = () => { demo(); hang(.012); idle(); };
 // ---- show someone: counts only, and the tags in the shot are blank ----
 const TYPE = window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) : '';
 let clip = null;
-const because = () => isOwnDomain(broken) ? `if ${mode === 'demo' ? 'Maya’s' : 'my'} domain lapses` : `if ${broken} locks ${mode === 'demo' ? 'Maya' : 'me'} out`;
+const because = () => isOwnDomain(broken) ? `if ${mode === 'demo' ? 'Maya’s' : 'my'} domain lapses` : `if ${broken === CARRIER ? 'my carrier' : broken} locks ${mode === 'demo' ? 'Maya' : 'me'} out`;
 const download = (blob, name) => { const a = el('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 function letter(g, w, size, title) {
   const shade = g.createLinearGradient(0, 0, 0, 260 * size); shade.addColorStop(0, 'rgb(5 9 54 / .75)'); shade.addColorStop(1, 'rgb(5 9 54 / 0)'); g.fillStyle = shade; g.fillRect(0, 0, w, 260 * size);

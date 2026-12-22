@@ -12,8 +12,10 @@ Then it tells you which few logins to move first, how many keys each move saves,
 
 There are two ways to hang your own keys:
 
-- **Tap the services you use.** No file, works on a phone. One tap hangs the usual twelve, then you untap the ones you don't have.
+- **Tap the services you use.** No file, works on a phone. Pick what each one resets through: a mailbox, your own domain or your phone number. One tap hangs the usual twelve, then you untap the ones you don't have.
 - **Drop in a password manager export.** Every login at once.
+
+WhatsApp, Telegram and anything else that opens with a texted code hang from your carrier. Pull that hook to see what a lost number costs you.
 
 Then show someone. **Save the clip** films your own wall coming down, with blank tags, so nobody can tell which accounts they are. **Dare a friend** makes a link like `#39-50-Google`: how many fell, out of how many, and who did it.
 
@@ -23,7 +25,7 @@ You buy a domain at Namecheap with your Gmail address. You use `you@yourname.dev
 
 Lose the Gmail account and you can no longer reset Namecheap. Lose Namecheap and the domain goes, along with every account that emails you there. Keyfall follows that chain. It also finds the worse version, where the registrar's reset emails go to the domain it holds.
 
-Lockouts like these reached the front of Hacker News in the past month: [Wix](https://news.ycombinator.com/item?id=50962809), [Google](https://news.ycombinator.com/item?id=50936177), [Apple](https://news.ycombinator.com/item?id=50697631).
+In November 2026 Google suspended someone by accident and [said so](https://blog.google/innovation-and-ai/technology/safety-security/google-account-suspensions-recovery-update/): "We made a mistake with a user's account." Lockouts like these reached the front of Hacker News in the past month: [Wix](https://news.ycombinator.com/item?id=50962809), [Google](https://news.ycombinator.com/item?id=50936177), [Apple](https://news.ycombinator.com/item?id=50697631).
 
 ## Your passwords
 
@@ -49,7 +51,8 @@ Accounts where you press "Sign in with Google" are not in any password manager. 
 - **Recovery settings.** Keyfall knows your login email. If a site also has your phone number or a second address, that key may survive.
 - **The difference between "gone" and "gone later".** When a mailbox goes, a password still opens most doors until you need a reset link or an emailed code. Keyfall counts the two separately.
 - **Logins with a plain username.** Nothing in the export says who resets them, so they get their own hook and never fall.
-- **Phone numbers and authenticator apps.** No export records which accounts use them.
+- **Authenticator apps.** No export records which accounts use one.
+- **Phone numbers, mostly.** One counts if it is your username or if you hang the key on it yourself. Any ten-digit username is taken for a phone number, so a ten-digit customer number ends up on the wrong hook.
 - **Unusual domains.** Sites are grouped with a short suffix list, not the full Public Suffix List.
 
 ## Development

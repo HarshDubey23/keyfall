@@ -60,6 +60,8 @@ for (const engine of engines) test(engine, async t => {
     await page.locator('#mine').tap(); await name('Netflix').tap(); await name('Namecheap').tap(); await name('Spotify').tap(); await name('Spotify').tap();
     await page.locator('#box').selectOption('my own domain'); await page.locator('#domain').fill('maya.dev'); await name('GitHub').tap(); assert.equal(await page.locator('#tally').textContent(), '3 keys up');
     await page.locator('#done').tap(); assert.match(await page.locator('#lead').textContent(), /Of your 3 accounts, Google can reset 3/); await pull(page); assert.equal(await gone(page), '3 of 3 gone');
+    await page.locator('#back').tap(); await page.locator('#mine').tap(); await name('WhatsApp').tap(); await page.locator('#box').selectOption('my phone number'); await name('Uber').tap(); await page.locator('#done').tap(); await page.locator('#root').selectOption('your carrier');
+    assert.match(await page.locator('#lead').textContent(), /Of your 5 accounts, your carrier can reset 2/); await pull(page); assert.equal(await gone(page), '2 of 5 gone'); assert.match(await page.locator('#plan').textContent(), /a texted code isn’t the only way in/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'scrolls sideways'); assert.deepEqual(page.problems, []);
   });
 
@@ -67,8 +69,8 @@ for (const engine of engines) test(engine, async t => {
     const page = await open({ reducedMotion: 'no-preference' }, '#39-50-Google'), text = id => page.locator(id).textContent(); await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.sent = t; } } }));
     assert.match(await text('#lead'), /loses 39 of 50 accounts to Google/); await pull(page); assert.ok(await page.locator('#dare').isHidden(), 'Maya’s numbers are not yours to send');
     await page.locator('#try').click(); await page.locator('#usual').click(); assert.match(await text('#tally'), /^12 keys up/); assert.ok(await page.locator('#usual').isHidden()); await page.locator('#done').click(); await pull(page);
-    assert.equal(await gone(page), '12 of 12 gone'); assert.match(await text('#how'), /worse than whoever sent you here, who loses 39 of 50/);
-    await page.locator('#dare').click(); await page.locator('#dare', { hasText: 'Copied' }).waitFor(); assert.equal(await page.evaluate(() => window.sent), '12 of my 12 accounts go if Google locks me out. How many of yours?\nhttps://harshdubey23.github.io/keyfall/#12-12-Google');
+    assert.equal(await gone(page), '11 of 12 gone'); assert.match(await text('#how'), /worse than whoever sent you here, who loses 39 of 50/);
+    await page.locator('#dare').click(); await page.locator('#dare', { hasText: 'Copied' }).waitFor(); assert.equal(await page.evaluate(() => window.sent), '11 of my 12 accounts go if Google locks me out. How many of yours?\nhttps://harshdubey23.github.io/keyfall/#11-12-Google');
     if (await page.evaluate(() => TYPE && !document.body.classList.contains('flat'))) {
       const [file] = await Promise.all([page.waitForEvent('download', { timeout: 40000 }), page.locator('#clip').click()]), bytes = readFileSync(await file.path());
       assert.ok(bytes.length > 3e5, `only ${bytes.length} bytes`); assert.ok(file.suggestedFilename() === 'keyfall.mp4' ? bytes.includes('ftyp') && bytes.includes('moov') : bytes.readUInt32BE(0) === 0x1a45dfa3, 'not a video'); await page.locator('body[data-view=down]').waitFor();

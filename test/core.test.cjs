@@ -142,6 +142,14 @@ test('labels: a brand inside another word does not count', () => {
   for (const site of ['irs.gov', 'nhs.uk', 'id.me', 'incometax.gov.in']) assert.equal(why(site), 'It holds government or health records.', site);
 });
 
+test('a phone number is a hook of its own', () => {
+  const { accounts } = k.readVault('url,username,password\nhttps://flipkart.com,98765 43210,x\nhttps://swiggy.com,+91 98765-43210,x\nandroid://h@com.whatsapp/,,x\nhttps://paytm.com,me@gmail.com,x\nhttps://hdfcbank.com,12345678,x\nhttps://chess.com,mayaok,x');
+  const state = { accounts, vault: '', registrar: {}, moved: new Set() }, on = Object.fromEntries([...k.boards(state)].map(([b, list]) => [b, list.map(a => a.name)]));
+  assert.deepEqual(on, { 'your carrier': ['flipkart', 'swiggy', 'whatsapp'], Google: ['paytm'], 'No email on file': ['hdfcbank', 'chess'] });
+  const { fallen } = k.fall(state, 'your carrier'); assert.equal(fallen.size, 3); assert.ok([...fallen.values()].every(f => !f.now), 'a lost number only bites at the next code');
+  assert.deepEqual(k.readDare(new URL(k.dareLink(3, 6, 'your carrier')).hash), { n: 3, total: 6, root: 'carrier' });
+});
+
 test('a dare link carries counts and a provider, and nothing else gets in', () => {
   const read = link => k.readDare(new URL(link).hash);
   assert.deepEqual(read(k.dareLink(39, 50, 'Google')), { n: 39, total: 50, root: 'Google' });

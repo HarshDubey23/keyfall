@@ -12,8 +12,10 @@ Then it tells you which few logins to move first, how many keys each move saves,
 
 There are two ways to hang your own keys:
 
-- **Tap the services you use.** No file, works on a phone, takes a minute.
+- **Tap the services you use.** No file, works on a phone. One tap hangs the usual twelve, then you untap the ones you don't have.
 - **Drop in a password manager export.** Every login at once.
+
+Then show someone. **Save the clip** films your own wall coming down, with blank tags, so nobody can tell which accounts they are. **Dare a friend** makes a link like `#39-50-Google`: how many fell, out of how many, and who did it.
 
 ## The chain most people miss
 
@@ -30,7 +32,7 @@ You are right to be nervous about giving a web page this file. So:
 - **Go offline first.** Load the page, turn off Wi-Fi, then drop the file. Or download [`index.html`](index.html) and open it from disk.
 - **The browser enforces it.** The page's Content Security Policy blocks every request and only runs three scripts, each pinned by its SHA-256 hash. Trusted Types stop text from your file being turned into HTML. No policy can stop a page from navigating somewhere, which is why Wi-Fi off is the test to trust.
 - **Passwords are never kept.** The importer uses the website, title and username columns. A test feeds it eight export formats and fails if a password, note or 2FA secret comes out.
-- **Nothing is saved.** No storage, no cookies, no analytics. Close the tab and it is gone.
+- **Nothing is saved.** No storage, no cookies, no analytics. Close the tab and it is gone. The clip is filmed in your browser and only goes where you send it.
 - **The code that sees your file is readable.** `index.html` holds three scripts. The first ([`src/core.js`](src/core.js)) reads the file, the last ([`src/ui.js`](src/ui.js)) runs the page, and neither is minified. The one in the middle is Three.js and the scene. It is handed the names to print on tags and hooks, and nothing else.
 - **You can rebuild it.** `npm ci && npm run build` produces the same `index.html`, and CI fails if it doesn't.
 

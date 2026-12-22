@@ -178,6 +178,7 @@ export function createScene(canvas, { onHover, onSnap, sound }) {
 
   // groups: [{ name, keys: [{ id, name }], heldBy: 'other group' }], the first one is the hook that will fail
   function setGroups(groups, intro) {
+    cut?.();
     for (const h of hooks) { scene.remove(h.g); h.sign.material.map.dispose(); } hooks = []; items = []; events = []; pull = 0; pulling = null; slow = 1; view = 'idle'; calm = 0; stale = true;
     for (const c of cords) scene.remove(c.m); cords = []; for (const d of debris) d.on = false; physics();
     const spots = [[8.6, 1.1], [-9.6, .5], [12.4, .2], [-13.4, -.2], [16, .8], [-17, .4]], room = MAX / Math.max(MAX, groups.reduce((s, g) => s + g.keys.length, 0)); let side = 0, kids = 0;
@@ -221,6 +222,7 @@ export function createScene(canvas, { onHover, onSnap, sound }) {
   }
 
   function restore() {
+    cut?.();
     for (const it of items) if (it.mode === 'free') Object.assign(it, { mode: 'fly', t: -rand(.35), from: it.p.clone(), fromQ: it.q.clone(), fromT: it.tp.clone(), fromTQ: it.tq.clone(), b: null, ax: it.lean, az: it.rest, vx: 0, vz: 0 });
     for (const h of hooks) { h.body = null; h.tilt = 0; h.arm.position.set(0, 0, 0); h.arm.quaternion.identity(); h.crack.material.opacity = 0; }
     for (const d of debris) d.on = false; for (const c of cords) c.cut = false; events = []; pull = 0; slow = 1; view = 'idle'; calm = 0; stale = true; physics();
@@ -263,8 +265,9 @@ export function createScene(canvas, { onHover, onSnap, sound }) {
     simulate(dt); draw(dt);
     sunAt = damp(sunAt, 0, 1.1, real); sun.position.set(-7 + sunAt * 9, 10 + sunAt * 4, 11); sun.intensity = 6.4 * (1 + sunAt * .8);
     const tall = camera.aspect < .95, d = tall ? 1.42 : Math.max(1, 1.5 / camera.aspect);
-    hooks.length && (hooks[0].sign.visible = !(tall && view === 'idle')); // on a phone the headline already says it
+    hooks.length && (hooks[0].sign.visible = !film && !(tall && view === 'idle')); // on a phone the headline already says it
     if (view === 'pick') { cam.p.set(tall ? -3 : -5.4, tall ? -.6 : .3, tall ? 19 : 11.5 * d); cam.t.set(tall ? .35 : -1.35, tall ? -4.1 : -.75, .5); } else if (view === 'idle') { cam.p.set(tall ? -3.4 : -5.4, tall ? 0 : .3, 11.5 * d); cam.t.set(tall ? .55 : -1.35, tall ? -1 : -.72, .5); } else { cam.p.set(tall ? -.6 : -3.6, tall ? -2.2 : -3.6, 13.2 * d); cam.t.set(tall ? .7 : -1, tall ? -5.4 : -6.1, 1.4); }
+    if (film) { view === 'idle' ? (cam.p.set(-3.4, .2, 12.4), cam.t.set(.1, .35, .8)) : (cam.p.set(-2.4, -2, 15), cam.t.set(.1, -6.5, 1.6)); } // a square, with room for the words on top
     cam.p.x += mouse.x * .9; cam.p.y -= mouse.y * .5; const k = view === 'down' ? 1.7 : 2.1; for (const a of 'xyz') { camera.position[a] = damp(camera.position[a], cam.p[a], k, real); look[a] = damp(look[a], cam.t[a], k * 1.25, real); }
     shake = damp(shake, pull * .035, 5, real); camera.lookAt(look); if (shake > .001) { camera.position.x += rand(-shake, shake); camera.position.y += rand(-shake, shake); }
     // nothing moves: leave the last picture up and let the GPU rest
@@ -282,12 +285,13 @@ export function createScene(canvas, { onHover, onSnap, sound }) {
   });
   canvas.addEventListener('pointerleave', () => { mouse.set(0, 0); onHover?.(null); });
 
-  function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.75 : 1.8)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); calm = 0; stale = true; }
+  let film = null, cut = null;
+  function resize() { if (film) return; const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.75 : 1.8)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); calm = 0; stale = true; }
   addEventListener('resize', resize); resize(); physics();
   let running = false, seen = false, prev = performance.now(), slowFrames = 0;
   new IntersectionObserver(([e]) => { if (!seen) { seen = true; return; } const was = running; running = e.isIntersecting; if (running && !was) { prev = performance.now(); requestAnimationFrame(tick); } }).observe(canvas);
   function tick(now) {
-    if (!running) return; const ms = now - prev; prev = now; frame(Math.max(0, Math.min(.08, ms / 1000)));
+    if (!running) return; const ms = now - prev; prev = now; (film || frame)(Math.max(0, Math.min(.08, ms / 1000)));
     if (ms > 30 && ms < 400) { if (++slowFrames === 50) { renderer.setPixelRatio(1); calm = 0; stale = true; sun.shadow.mapSize.setScalar(1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } } else slowFrames = Math.max(0, slowFrames - 1); // weak GPU: fewer pixels, coarser shadows
     requestAnimationFrame(tick);
   }
@@ -297,14 +301,32 @@ export function createScene(canvas, { onHover, onSnap, sound }) {
     const rt = new WebGLRenderTarget(w, h, { depthBuffer: false, colorSpace: SRGBColorSpace }), px = new Uint8Array(w * h * 4), c = document.createElement('canvas'); c.width = w; c.height = h;
     paint(renderer, body, rt); renderer.readRenderTargetPixels(rt, 0, 0, w, h, px); rt.dispose(); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return c;
   }
-  function picture(w, h) { // blank tags and no side signs, so nothing on it says which accounts these are
-    const signs = hooks.slice(1).map(q => q.sign), ratio = renderer.getPixelRatio(), aspect = camera.aspect, map = paper.map, blank = new CanvasTexture(Object.assign(document.createElement('canvas'), { width: 4, height: 4 })), out = document.createElement('canvas'); out.width = w; out.height = h;
-    const g = blank.image.getContext('2d'); g.fillStyle = '#f6eedb'; g.fillRect(0, 0, 4, 4); blank.colorSpace = SRGBColorSpace; paper.map = blank; for (const s of signs) s.visible = false; renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.render(scene, camera); out.getContext('2d').drawImage(canvas, 0, 0);
-    paper.map = map; blank.dispose(); for (const s of signs) s.visible = true; renderer.setPixelRatio(ratio); camera.aspect = aspect; resize(); return out;
+  const easel = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+  function undress(w, h) { // blank tags and no signs, so nothing in the shot says which accounts these are
+    const signs = hooks.map(q => q.sign), ratio = renderer.getPixelRatio(), aspect = camera.aspect, map = paper.map, blank = new CanvasTexture(easel(4, 4)), g = blank.image.getContext('2d');
+    g.fillStyle = '#f6eedb'; g.fillRect(0, 0, 4, 4); blank.colorSpace = SRGBColorSpace; paper.map = blank; for (const s of signs) s.visible = false; renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    return () => { paper.map = map; blank.dispose(); for (const s of signs) s.visible = true; renderer.setPixelRatio(ratio); camera.aspect = aspect; resize(); };
   }
+  function picture(w, h) { const out = easel(w, h), dress = undress(w, h); renderer.render(scene, camera); out.getContext('2d').drawImage(canvas, 0, 0); dress(); return out; }
+  // Pulls the first hook out once more and films it. Hang the keys first. paint() draws the words on each frame.
+  const record = (w, h, type, names, paint) => new Promise((done, fail) => {
+    const out = easel(w, h), g = out.getContext('2d'), dress = undress(w, h); let t = 0, down = false, rec;
+    const roll = then => { const parts = [], r = new MediaRecorder(out.captureStream(30), { mimeType: type, videoBitsPerSecond: 8e6 }); r.ondataavailable = e => { parts.push(e.data); if (film === wake && e.data.size && r.state === 'recording') r.stop(); }; r.onstop = () => then(new Blob(parts, { type })); r.onerror = e => { cut?.(e.error); }; r.start(film === wake ? 100 : undefined); return r; };
+    const end = () => { film = cut = null; if (rec.state !== 'inactive') rec.stop(); dress(); };
+    cut = why => { fail(why || new Error('The wall changed')); end(); };
+    const shoot = () => { calm = 0; g.drawImage(canvas, 0, 0, w, h); paint(g, down); };
+    const play = dt => {
+      t += dt; if (!down) { pull = Math.min(1, Math.max(0, t - .4) / 1.1); if (pull > 0) pulling = hooks[0]; if (pull === 1) { down = true; pull = 0; snap(names); } }
+      frame(dt); shoot(); if (t > 5.4) end();
+    };
+    // Chrome's MP4 encoder takes about 3 s to wake and loses every frame until then, so film a throwaway until the first bytes come out
+    const wake = film = dt => { frame(dt); shoot(); if ((t += dt) > 8 && rec.state === 'recording') rec.stop(); };
+    for (let i = 0; i < 120; i++) frame(1 / 60, true);
+    try { rec = roll(() => { if (!film) return; t = 0; film = play; rec = roll(done); }); } catch (e) { film = cut = null; dress(); fail(e); }
+  });
 
   return {
-    ready, wallSwatch: () => swatch(WALL, 1536, 858), tileSwatch: () => swatch(TILES, 1024, 1024), picture,
+    ready, wallSwatch: () => swatch(WALL, 1536, 858), tileSwatch: () => swatch(TILES, 1024, 1024), picture, record,
     setGroups, snap, restore, addKey: a => { const it = addItem(a, hooks[0], true); return !!it; },
         look: v => { view = v; }, pull: v => { pull = v; if (v > 0 && !pulling) pulling = hooks[0]; }, settle: () => { sunAt = 0; for (let i = 0; i < 300; i++) frame(1 / 60, true); }, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, items: items.length, ratio: renderer.getPixelRatio() }),
   };

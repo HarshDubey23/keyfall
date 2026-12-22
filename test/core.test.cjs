@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.match(/\/\/ ---- core[\s\S]*?\/\/ ---- end core ----/)[0];
-const k = new Function(core + '\nreturn { parseCSV, readVault, readSSO, siteFromUrl, boardOf, boards, guessRegistrar, fall, loops, plan, UNKNOWN };')();
+const k = new Function(core + '\nreturn { parseCSV, readVault, readSSO, siteFromUrl, boardOf, boards, guessRegistrar, fall, loops, plan, UNKNOWN, dareLink, readDare };')();
 const names = r => [...r.fallen.values()].map(f => f.account.name).sort();
 
 test('CSV: quotes, escaped quotes, newlines in notes, BOM, CRLF, semicolons', () => {
@@ -140,4 +140,12 @@ test('labels: a brand inside another word does not count', () => {
   for (const site of ['purchase.com', 'otherwise.com', 'cities.com', 'stairs.com', 'android.me']) assert.equal(why(site), '', site);
   for (const site of ['chase.com', 'wise.com', 'paypal.com', 'cash.app', 'hsbc.co.uk', 'icicibank.com', 'bankofamerica.com']) assert.equal(why(site), 'Your money is in it.', site);
   for (const site of ['irs.gov', 'nhs.uk', 'id.me', 'incometax.gov.in']) assert.equal(why(site), 'It holds government or health records.', site);
+});
+
+test('a dare link carries counts and a provider, and nothing else gets in', () => {
+  const read = link => k.readDare(new URL(link).hash);
+  assert.deepEqual(read(k.dareLink(39, 50, 'Google')), { n: 39, total: 50, root: 'Google' });
+  assert.deepEqual(read(k.dareLink(3, 4, 'Mail.ru')), { n: 3, total: 4, root: 'Mail.ru' });
+  const own = k.dareLink(5, 9, 'maya.studio'); assert.ok(!own.includes('maya')); assert.deepEqual(read(own), { n: 5, total: 9, root: 'domain' });
+  for (const bad of ['', '#fix', '#51-50-Google', '#0-0-Google', '#1-2-Evil', '#1-2-maya.studio', '#-1-2-Google', '#1-2-Google<b>', '#1-2-Google\n', '#123456-999999-Google']) assert.equal(k.readDare(bad), null, bad);
 });

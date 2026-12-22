@@ -33,8 +33,8 @@ button { cursor: pointer; }
 .plain:hover, a:hover { color: var(--brass); }
 
 #hero { position: relative; height: 100svh; min-height: 600px; overflow: clip; background: var(--blue); }
-#c { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .9s var(--out); touch-action: pan-y; }
-.ready #c { opacity: 1; } .flat #c { display: none; }
+#c { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s var(--out); touch-action: pan-y; }
+.ready #c { opacity: 1; } .flat :is(#c, #clip) { display: none; }
 .flat #hero::after { content: 'The falling keys need a graphics card, and this browser is not using one. The counts and the plan are the same.'; position: absolute; right: 4.4vw; bottom: 9vh; width: min(24rem, 38vw); opacity: .8; }
 #hero::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(100deg, rgb(5 9 54 / .72), rgb(5 9 54 / .38) 34%, transparent 58%); }
 header { position: absolute; z-index: 3; inset: 0 0 auto; padding: 22px var(--gut); display: flex; align-items: center; gap: 28px; font-weight: 600; }
@@ -44,8 +44,8 @@ header svg { width: 20px; height: 20px; }
 [aria-pressed=false] .waves { opacity: 0; }
 [data-view=down] #hero::before { background: linear-gradient(165deg, rgb(5 9 54 / .7), transparent 50%); }
 .say { position: absolute; z-index: 2; left: var(--gut); width: min(45vw, 700px); display: none; flex-direction: column; align-items: flex-start; gap: 22px; }
-[data-view=idle] .idle, [data-view=down] .down, [data-view=pick] .pick { display: flex; }
-.idle { bottom: clamp(36px, 9svh, 96px); } .down { top: clamp(96px, 15svh, 150px); } .pick { top: 88px; bottom: 28px; gap: 16px; }
+[data-view=idle] .idle, [data-view=down] .down, [data-view=pick] .pick, [data-view=film] .film { display: flex; }
+.idle, .film { bottom: clamp(36px, 9svh, 96px); } .down { top: clamp(96px, 15svh, 150px); } .pick { top: 88px; bottom: 28px; gap: 16px; }
 .idle p, .down p { font-size: 1.18rem; max-width: 34ch; }
 .down p { max-width: 42ch; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
@@ -102,7 +102,7 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-b
   #hero { min-height: 560px; } #hero::before { background: linear-gradient(rgb(5 9 54 / .6), transparent 34%, transparent 58%, rgb(5 9 54 / .78)); }
   header { padding-block: 14px; gap: 18px; font-size: 15px; } header strong { font-size: 26px; }
   .say { left: var(--gut); right: var(--gut); width: auto; gap: 14px; } h1, .big { font-size: clamp(2.7rem, 12.5vw, 5rem); }
-  .idle { top: 70px; bottom: 24px; } .idle #lead { margin-top: auto; } .idle p, .down p { font-size: 1.05rem; } .down { top: 76px; }
+  .film { top: 76px; bottom: auto; } .idle { top: 70px; bottom: 24px; } .idle #lead { margin-top: auto; } .idle p, .down p { font-size: 1.05rem; } .down { top: 76px; }
   .pick { top: 44svh; bottom: 16px; gap: 10px; } .pick .big { font-size: 2.2rem; } [data-view=pick] #hero::before { background: linear-gradient(transparent 26%, rgb(5 9 54 / .9) 46%); }
   .tag { min-height: 64px; font-size: 1.45rem; }
   .floor > section { grid-template-columns: minmax(0, 1fr); } #fix .side { position: static; } #plan li { grid-template-columns: 1fr; } #plan :is(a, .saves) { grid-column: 1; justify-self: start; margin-left: 42px; }
@@ -129,15 +129,17 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-b
   <div class="say down">
     <h2 class="big" id="gone" tabindex="-1"></h2>
     <p id="how" role="status"></p>
-    <div class="row"><a class="tag" href="#fix"><span>What to move first</span></a><button class="plain" id="back" type="button">Hang them back</button></div>
+    <div class="row"><button class="tag" id="try" type="button"><span>Now hang mine</span></button><a class="tag" id="first" href="#fix"><span>What to move first</span></a><button class="plain" id="dare" type="button">Dare a friend</button><button class="plain" id="clip" type="button">Save the clip</button><button class="plain" id="back" type="button">Hang them back</button></div>
   </div>
+
+  <div class="say film"><p role="status">Filming six seconds of this, with every name wiped off</p></div>
 
   <div class="say pick">
     <h2 class="big">Tap what you use</h2>
     <div class="where"><label for="box">It resets through</label><select id="box" class="inline"></select><input id="domain" type="text" placeholder="yourname.com" aria-label="Your domain" autocapitalize="none" spellcheck="false" hidden></div>
     <label class="check" id="viaRow"><input type="checkbox" id="via"><span>I press “Sign in with <span id="viaName">Google</span>” there</span></label>
     <div id="names"></div>
-    <div class="row"><button class="tag" id="done" type="button" disabled><span>That’s all of them</span></button><span id="tally" role="status"></span><a href="#import">Use a password export</a><button class="plain" id="maya" type="button">Back to Maya</button></div>
+    <div class="row"><button class="tag" id="done" type="button" disabled><span>That’s all of them</span></button><button class="plain" id="usual" type="button">Hang the usual twelve</button><span id="tally" role="status"></span><a href="#import">Use a password export</a><button class="plain" id="maya" type="button">Back to Maya</button></div>
   </div>
   <div id="tip" hidden></div><span id="measure" aria-hidden="true"></span>
 </div>

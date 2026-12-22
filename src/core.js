@@ -159,4 +159,11 @@ function plan(state, root, max = 7) {
     return { account, saves, why: k < 0 ? '' : KINDS[k][0], rank: k < 0 ? KINDS.length : k };
   }).sort((a, b) => b.saves - a.saves || a.rank - b.rank || a.account.name.localeCompare(b.account.name)).slice(0, max);
 }
+
+// A dare link holds two counts and a provider, never an account. "domain" stands in for a domain of your own.
+const dareLink = (n, total, root) => `https://harshdubey23.github.io/keyfall/#${n}-${total}-${isOwnDomain(root) ? 'domain' : root}`;
+function readDare(hash) {
+  const [, n, total, root] = hash.match(/^#(\d{1,5})-(\d{1,5})-([A-Za-z.]+)$/) || [];
+  return +total > 0 && +n <= +total && (root === 'domain' || PROVIDERS.some(p => p[0] === root)) ? { n: +n, total: +total, root } : null;
+}
 // ---- end core ----

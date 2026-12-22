@@ -11,7 +11,6 @@ Amazon amazon.com https://www.amazon.com/gp/css/homepage.html
 PayPal paypal.com
 Instagram instagram.com https://accountscenter.instagram.com/personal_info/contact_points/
 Facebook facebook.com
-WhatsApp whatsapp.com
 X x.com https://x.com/settings/email
 Reddit reddit.com https://www.reddit.com/settings/account
 Discord discord.com https://discord.com/channels/@me
@@ -69,6 +68,7 @@ const DEMO = 'name,url,username,password,note\n' + [
 ].flatMap(([u, s]) => s.split(' ').map(h => `x,https://${h}/,${u},not-a-password,`)).join('\n');
 const DEMO_SSO = 'Canva\nDuolingo\nMedium\nTrello\nZoom\nMiro\nQuora\nPinterest';
 
+const dare = readDare(location.hash), touch = matchMedia('(pointer: coarse)');
 let scene, state, mode = 'demo', broken = null, root = 'Google', fileAccounts = [], tapped = [];
 const total = () => state.accounts.length;
 const count = b => fall(state, b).fallen.size;
@@ -111,7 +111,7 @@ function fillSelect(select, names, value) {
 function idle() {
   const list = hookable().sort((a, b) => count(b) - count(a)); if (!list.includes(root)) root = list[0] || 'Google';
   document.body.dataset.view = 'idle'; fillSelect($('root'), list, root); const n = count(root);
-  $('lead').textContent = mode === 'demo' ? `Maya is made up. Of her ${total()} accounts, ${root} can reset ${n}.` : `Of your ${plural(total(), 'account')}, ${root} can reset ${n}.`;
+  $('lead').textContent = mode === 'demo' && dare ? `Whoever sent you this loses ${dare.n} of ${dare.total} accounts to ${dare.root === 'domain' ? 'their own domain' : dare.root}. Watch Maya’s fall, then hang yours.` : mode === 'demo' ? `Maya is made up. Of her ${total()} accounts, ${root} can reset ${n}.` : `Of your ${plural(total(), 'account')}, ${root} can reset ${n}.`;
   $('pull').firstElementChild.textContent = `Hold to pull ${root} out`; $('fix').hidden = true;
 }
 
@@ -121,9 +121,11 @@ function lockOut() {
   document.body.dataset.view = 'down';
   $('gone').textContent = `${list.length} of ${total()} gone`;
   const chain = [...down].filter(d => d !== root), a = chain[0] && state.accounts.find(x => x.id === state.registrar[chain[0]]);
-  $('how').textContent = (now ? `${now} at once, ${list.length - now} the next time a site wants a reset or an emailed code.` : 'Each one goes the next time its site wants a reset or an emailed code.') + (a ? ` ${chain[0]} fell too, because ${nameOf(a)} holds that domain and resets through ${boardOf(a, state.moved)}.` : '');
-  report(fallen);
+  $('how').textContent = (now ? `${now} at once, ${list.length - now} the next time a site wants a reset or an emailed code.` : 'Each one goes the next time its site wants a reset or an emailed code.') + (a ? ` ${chain[0]} fell too, because ${nameOf(a)} holds that domain and resets through ${boardOf(a, state.moved)}.` : '') + versus(list.length / total());
+  $('try').hidden = mode !== 'demo'; $('first').className = mode === 'demo' ? 'plain' : 'tag'; report(fallen); offer(list.length);
 }
+
+const versus = mine => { if (!dare || mode === 'demo') return ''; const gap = mine - dare.n / dare.total; return ` That’s ${Math.abs(gap) < .005 ? 'the same share as' : gap > 0 ? 'worse than' : 'better than'} whoever sent you here, who loses ${dare.n} of ${dare.total}.`; };
 
 function hangBack() { broken = null; if (state.moved.size) hang(.012); else scene.restore(); idle(); if (still.matches) scene.settle(); }
 
@@ -158,7 +160,7 @@ function report(fallen) {
   section('Gone at once', state.vault === broken ? `Your passwords live with ${broken}, so they go with the reset emails.` : `You sign in to these with ${broken} itself.`, list.filter(f => f.now));
   section('Gone at the next reset', 'Your password still works until you forget it, the site logs you out, or it emails you a code.', list.filter(f => !f.now));
 }
-$('plan').onchange = e => { const { id } = e.target.dataset; e.target.checked ? state.moved.add(id) : state.moved.delete(id); const f = fall(state, broken); report(f.fallen); $('gone').textContent = `${f.fallen.size} of ${total()} gone`; document.querySelector(`#plan input[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); };
+$('plan').onchange = e => { const { id } = e.target.dataset; e.target.checked ? state.moved.add(id) : state.moved.delete(id); const f = fall(state, broken); report(f.fallen); $('gone').textContent = `${f.fallen.size} of ${total()} gone`; offer(f.fallen.size); document.querySelector(`#plan input[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); };
 
 // ---- no file: tap what you use ----
 const OWN = 'my own domain';
@@ -179,9 +181,10 @@ function refreshTaps() { state = { accounts: [...tapped], vault: '', registrar: 
 function showTaps() {
   $('names').replaceChildren(...($('names').children.length ? $('names').children : SERVICES.map(s => { const b = el('button', s.name); b.type = 'button'; b.onclick = () => tap(s); b.dataset.site = s.site; return b; })));
   for (const b of $('names').children) b.setAttribute('aria-pressed', tapped.some(a => a.site === b.dataset.site));
-  const box = mailbox(); $('viaRow').hidden = !/^(Google|Microsoft|Apple)$/.test(box); $('viaName').textContent = box; $('done').disabled = !tapped.length; $('tally').textContent = tapped.length ? `${plural(tapped.length, 'key')} up` : 'Nothing hung yet';
+  const box = mailbox(); $('viaRow').hidden = !/^(Google|Microsoft|Apple)$/.test(box); $('viaName').textContent = box; $('done').disabled = !tapped.length; $('usual').hidden = !!tapped.length; $('tally').textContent = tapped.length ? `${plural(tapped.length, 'key')} up` : 'Nothing hung yet';
 }
 $('box').onchange = () => { fillSelect($('box'), [...$('box').options].map(o => o.value), $('box').value); $('domain').hidden = $('box').value !== OWN; if ($('box').value === OWN) $('domain').focus(); else if (tapped.some(a => boardOf(a) === mailbox())) refreshTaps(); showTaps(); };
+$('usual').onclick = () => { for (const s of SERVICES.slice(0, 12)) tap(s); if (tapped.length) { $('tally').textContent = `${tapped.length} keys up. Tap any you don’t use`; $('names').firstElementChild.focus({ preventScroll: true }); } };
 $('done').onclick = () => { root = hookable().sort((a, b) => count(b) - count(a))[0]; hang(.012); idle(); domainPickers(); $('pull').focus({ preventScroll: true }); };
 
 // ---- your own export ----
@@ -212,13 +215,35 @@ $('sso').onchange = $('vault').onchange = () => { if (fileAccounts.length || $('
 
 $('root').onchange = () => { root = $('root').value; hang(.012); idle(); };
 $('back').onclick = () => { hangBack(); $('pull').focus({ preventScroll: true }); };
-$('mine').onclick = openPicker;
+$('mine').onclick = $('try').onclick = openPicker;
 $('maya').onclick = () => { demo(); hang(.012); idle(); };
-$('save').onclick = () => { // counts only: the tags on the picture are blank
-  const c = scene.picture(1200, 630), g = c.getContext('2d'), n = fall(state, broken).fallen.size; if (!g) return;
-  g.fillStyle = '#f7efdd'; g.textBaseline = 'alphabetic'; g.font = '104px Rakkas'; g.fillText(`${n} of ${total()} gone`, 56, 138, 1080); g.font = '600 30px "Schibsted Grotesk"'; g.fillText(isOwnDomain(broken) ? 'if my domain lapses' : `if ${broken} locks me out`, 60, 190, 1000); g.font = '600 22px "Schibsted Grotesk"'; g.textAlign = 'right'; g.fillText('github.com/HarshDubey23/keyfall', 1148, 62);
-  c.toBlob(b => { const a = el('a'); a.href = URL.createObjectURL(b); a.download = 'keyfall.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
+
+// ---- show someone: counts only, and the tags in the shot are blank ----
+const TYPE = window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) : '';
+let clip = null;
+const because = () => isOwnDomain(broken) ? `if ${mode === 'demo' ? 'Maya’s' : 'my'} domain lapses` : `if ${broken} locks ${mode === 'demo' ? 'Maya' : 'me'} out`;
+const download = (blob, name) => { const a = el('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+function letter(g, w, size, title) {
+  const shade = g.createLinearGradient(0, 0, 0, 260 * size); shade.addColorStop(0, 'rgb(5 9 54 / .75)'); shade.addColorStop(1, 'rgb(5 9 54 / 0)'); g.fillStyle = shade; g.fillRect(0, 0, w, 260 * size);
+  g.fillStyle = '#f7efdd'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.font = `${104 * size}px Rakkas`; g.fillText(title, 56, 138 * size, w - 112); g.font = `600 ${30 * size}px "Schibsted Grotesk"`; g.fillText(because(), 60, 190 * size, w - 120);
+  g.font = `600 ${22 * size}px "Schibsted Grotesk"`; g.textAlign = 'right'; g.fillText('github.com/HarshDubey23/keyfall', w - 52, 48 * size);
+}
+function offer(n) { clip = null; $('clip').textContent = 'Save the clip'; $('clip').hidden = !TYPE || !n; $('dare').textContent = 'Dare a friend'; $('dare').hidden = mode === 'demo' || !n; }
+$('dare').onclick = async () => {
+  const n = fall(state, broken).fallen.size, text = `${n} of my ${total()} accounts go ${because()}. How many of yours?`, url = dareLink(n, total(), broken);
+  if (touch.matches && navigator.share) { navigator.share({ text, url }).catch(() => {}); return; }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); $('dare').textContent = 'Copied, now paste it to them'; } catch { $('how').textContent = `${text} ${url}`; }
 };
+$('clip').onclick = async () => {
+  if (clip) { navigator.share({ files: [clip] }).catch(() => {}); return; } // a share needs a fresh tap, and filming takes too long to count as one
+  const { fallen, down } = fall(state, broken), title = `${fallen.size} of ${total()} gone`; document.body.dataset.view = 'film'; hang(0);
+  try {
+    const type = TYPE.split(';')[0], file = new File([await scene.record(1080, 1080, TYPE, [...down], (g, fell) => letter(g, 1080, 1.35, fell ? title : 'What falls'))], `keyfall.${type.slice(6)}`, { type });
+    if (touch.matches && navigator.canShare?.({ files: [file] })) { clip = file; $('clip').textContent = 'Send the clip'; } else { download(file, file.name); $('clip').textContent = 'Saved. Film it again'; }
+  } catch (e) { console.warn('The clip failed.', e); $('clip').textContent = 'The clip didn’t work. Try again'; }
+  if (document.body.dataset.view === 'film') { document.body.dataset.view = 'down'; $('clip').focus({ preventScroll: true }); }
+};
+$('save').onclick = () => { const c = scene.picture(1200, 630), g = c.getContext('2d'); if (!g) return; letter(g, 1200, 1, $('gone').textContent); c.toBlob(b => download(b, 'keyfall.png')); };
 $('sound').onclick = async () => { audio ||= new AudioContext(); const on = $('sound').getAttribute('aria-pressed') !== 'true'; await (on ? audio.resume() : audio.suspend()); $('sound').setAttribute('aria-pressed', on); $('sound').lastElementChild.textContent = on ? 'Sound on' : 'Sound off'; };
 
 function demo() { mode = 'demo'; root = 'Google'; broken = null; const { accounts } = readVault(DEMO), all = [...accounts, ...readSSO(DEMO_SSO, 'Google')]; state = { accounts: all, vault: '', registrar: guessRegistrar(all), moved: new Set() }; }
